@@ -215,7 +215,8 @@ const openapi = {
   },
   components: {
     schemas: {
-      Role: { type: 'string', enum: ['CUSTOMER', 'ADMIN'] },
+      Role: { type: 'string', enum: ['CUSTOMER', 'ADMIN', 'SUPER_ADMIN'] },
+      UserStatus: { type: 'string', enum: ['PENDING_ACTIVATION', 'ACTIVE', 'DEACTIVATED'] },
       User: {
         type: 'object',
         properties: {
@@ -225,6 +226,8 @@ const openapi = {
           lastName: { type: 'string' },
           phone: { type: ['string', 'null'] },
           role: { $ref: '#/components/schemas/Role' },
+          status: { $ref: '#/components/schemas/UserStatus' },
+          lastLoginAt: { type: ['string', 'null'], format: 'date-time' },
           createdAt: { type: 'string', format: 'date-time' },
           updatedAt: { type: 'string', format: 'date-time' },
         },

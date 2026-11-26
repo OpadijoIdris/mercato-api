@@ -55,6 +55,11 @@ describe('user schemas', () => {
       'phone: must be 7-15 digits, optionally starting with +',
     );
     expect(() => validate(updateUserSchema, { role: 'SUPERUSER' })).toThrow(/^role: /);
+    // The super admin only comes from the seed script, never from a request body.
+    expect(() =>
+      validate(createUserSchema, { ...base, lastName: 'D', role: 'SUPER_ADMIN' }),
+    ).toThrow(/^role: /);
+    expect(() => validate(updateUserSchema, { role: 'SUPER_ADMIN' })).toThrow(/^role: /);
   });
 
   it('requires at least one field on update, ignoring blanks', () => {

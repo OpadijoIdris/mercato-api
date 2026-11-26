@@ -10,20 +10,30 @@ datasource db {
 enum Role {
   CUSTOMER
   ADMIN
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  PENDING_ACTIVATION
+  ACTIVE
+  DEACTIVATED
 }
 
 model User {
-  id        String   @id @default(uuid())
+  id          String     @id @default(uuid())
   // Stored lowercased so lookups and the unique constraint are case-insensitive.
-  email     String   @unique
-  // bcrypt hash. Omitted from every query by default (see database/postgres/prisma.ts).
-  password  String
-  firstName String
-  lastName  String
-  phone     String?
-  role      Role     @default(CUSTOMER)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  email       String     @unique
+  // bcrypt hash, or null while an admin is PENDING_ACTIVATION (they set it when activating).
+  // Omitted from every query by default (see src/database/prisma.ts).
+  password    String?
+  firstName   String
+  lastName    String
+  phone       String?
+  role        Role       @default(CUSTOMER)
+  status      UserStatus @default(ACTIVE)
+  lastLoginAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
 
   @@index([createdAt])
   @@map("users")

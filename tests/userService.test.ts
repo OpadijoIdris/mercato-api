@@ -15,15 +15,16 @@ beforeEach(async () => {
 describe('UserService', () => {
   it('creates a user with a lowercased email, a bcrypt hash and the CUSTOMER role', async () => {
     const user = await UserService.create({ ...base, email: 'Ada@Example.COM' });
-    expect(user).toMatchObject({ email: 'ada@example.com', role: 'CUSTOMER' });
+    expect(user).toMatchObject({ email: 'ada@example.com', role: 'CUSTOMER', status: 'ACTIVE' });
     expect(user).not.toHaveProperty('password');
 
     const row = await prisma.user.findUniqueOrThrow({
       where: { id: user.id },
       omit: { password: false },
     });
+    expect(row.password).toEqual(expect.any(String));
     expect(row.password).not.toBe('longenough');
-    expect(await passwordUtil.compare('longenough', row.password)).toBe(true);
+    expect(await passwordUtil.compare('longenough', row.password ?? '')).toBe(true);
   });
 
   it('rejects a duplicate email regardless of case', async () => {
