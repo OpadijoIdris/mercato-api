@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import openapi from '../src/docs/openapi.js';
 import { createProductSchema } from '../src/product/schemas/ProductSchema.js';
-import { createUserSchema, updateUserSchema } from '../src/user/schemas/UserSchema.js';
+import { createUserSchema, updateCustomerSchema } from '../src/user/schemas/UserSchema.js';
 import { validate } from '../src/util/validate.js';
 
 describe('createProductSchema', () => {
@@ -44,27 +44,31 @@ describe('user schemas', () => {
   it('trims email and treats a blank phone as absent, null as clear', () => {
     const value = validate(createUserSchema, { ...base, lastName: 'Doe', phone: '   ' });
     expect(value).toEqual({ ...base, email: 'Jane@Example.com', lastName: 'Doe' });
-    expect(validate(updateUserSchema, { phone: null })).toEqual({ phone: null });
+    expect(validate(updateCustomerSchema, { phone: null })).toEqual({ phone: null });
   });
 
-  it('rejects an invalid email, phone or role, naming the field', () => {
+  it('rejects an invalid email or phone, naming the field', () => {
     expect(() => validate(createUserSchema, { ...base, lastName: 'D', email: 'nope' })).toThrow(
       /^email: /,
     );
     expect(() => validate(createUserSchema, { ...base, lastName: 'D', phone: '12ab' })).toThrow(
       'phone: must be 7-15 digits, optionally starting with +',
     );
-    expect(() => validate(updateUserSchema, { role: 'SUPERUSER' })).toThrow(/^role: /);
-    // The super admin only comes from the seed script, never from a request body.
-    expect(() =>
-      validate(createUserSchema, { ...base, lastName: 'D', role: 'SUPER_ADMIN' }),
-    ).toThrow(/^role: /);
-    expect(() => validate(updateUserSchema, { role: 'SUPER_ADMIN' })).toThrow(/^role: /);
+  });
+
+  it('never lets a request body choose a role', () => {
+    for (const role of ['ADMIN', 'SUPER_ADMIN']) {
+      const created = validate(createUserSchema, { ...base, lastName: 'D', role });
+      expect(created).not.toHaveProperty('role');
+      expect(validate(updateCustomerSchema, { lastName: 'D', role })).toEqual({ lastName: 'D' });
+    }
   });
 
   it('requires at least one field on update, ignoring blanks', () => {
-    expect(() => validate(updateUserSchema, {})).toThrow('Provide at least one field to update');
-    expect(() => validate(updateUserSchema, { phone: '' })).toThrow(
+    expect(() => validate(updateCustomerSchema, {})).toThrow(
+      'Provide at least one field to update',
+    );
+    expect(() => validate(updateCustomerSchema, { phone: '' })).toThrow(
       'Provide at least one field to update',
     );
   });

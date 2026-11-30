@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { createUserSchema } from '../../user/schemas/UserSchema.js';
 
-// No `role`: an unknown key is stripped, so self-registration always creates a CUSTOMER.
-export const registerSchema = createUserSchema.omit({ role: true });
+// createUserSchema has no `role`, and unknown keys are stripped, so
+// self-registration always creates a CUSTOMER.
+export const registerSchema = createUserSchema;
 export type RegisterInput = z.infer<typeof registerSchema>;
 
 export const loginSchema = z.object({

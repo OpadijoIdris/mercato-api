@@ -12,7 +12,7 @@ import TokenService from './TokenService.js';
 const dummyHash = passwordUtil.hash(randomUUID());
 
 async function register(input: RegisterInput, client: ClientInfo): Promise<AuthResult> {
-  const user = await UserService.create(input);
+  const user = await UserService.createCustomer(input);
   return TokenService.startSession(user.id, client);
 }
 
