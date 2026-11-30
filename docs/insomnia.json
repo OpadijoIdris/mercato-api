@@ -27,10 +27,11 @@
       "data": {
         "base_url": "http://localhost:3000",
         "user_id": "{% response 'body', 'req_users_create', 'b64::JC5kYXRhLmlk::46b', 'never', 60 %}",
-        "product_id": "{% response 'body', 'req_products_create', 'b64::JC5kYXRhLmlk::46b', 'never', 60 %}"
+        "product_id": "{% response 'body', 'req_products_create', 'b64::JC5kYXRhLmlk::46b', 'never', 60 %}",
+        "access_token": "{% response 'body', 'req_auth_login', 'b64::JC5kYXRhLmFjY2Vzc1Rva2Vu::46b', 'never', 60 %}",
+        "refresh_token": "{% response 'body', 'req_auth_login', 'b64::JC5kYXRhLnJlZnJlc2hUb2tlbg==::46b', 'never', 60 %}"
       }
     },
-
     {
       "_id": "fld_system",
       "_type": "request_group",
@@ -50,7 +51,6 @@
       "body": {},
       "metaSortKey": 0
     },
-
     {
       "_id": "fld_users",
       "_type": "request_group",
@@ -66,7 +66,12 @@
       "description": "Run this first: Get / Update / Delete user use the id it returns.",
       "method": "POST",
       "url": "{{ _.base_url }}/users",
-      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
       "parameters": [],
       "body": {
         "mimeType": "application/json",
@@ -81,7 +86,12 @@
       "name": "Create admin user",
       "method": "POST",
       "url": "{{ _.base_url }}/users",
-      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
       "parameters": [],
       "body": {
         "mimeType": "application/json",
@@ -99,10 +109,24 @@
       "url": "{{ _.base_url }}/users",
       "headers": [],
       "parameters": [
-        { "name": "page", "value": "1" },
-        { "name": "limit", "value": "20" },
-        { "name": "role", "value": "ADMIN", "disabled": true },
-        { "name": "search", "value": "jane", "disabled": true }
+        {
+          "name": "page",
+          "value": "1"
+        },
+        {
+          "name": "limit",
+          "value": "20"
+        },
+        {
+          "name": "role",
+          "value": "ADMIN",
+          "disabled": true
+        },
+        {
+          "name": "search",
+          "value": "jane",
+          "disabled": true
+        }
       ],
       "body": {},
       "metaSortKey": 2
@@ -126,7 +150,12 @@
       "name": "Update user",
       "method": "PATCH",
       "url": "{{ _.base_url }}/users/{{ _.user_id }}",
-      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
       "parameters": [],
       "body": {
         "mimeType": "application/json",
@@ -146,7 +175,6 @@
       "body": {},
       "metaSortKey": 5
     },
-
     {
       "_id": "fld_users_errors",
       "_type": "request_group",
@@ -162,7 +190,12 @@
       "description": "Run after Create user.",
       "method": "POST",
       "url": "{{ _.base_url }}/users",
-      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
       "parameters": [],
       "body": {
         "mimeType": "application/json",
@@ -177,7 +210,12 @@
       "name": "400 - invalid payload",
       "method": "POST",
       "url": "{{ _.base_url }}/users",
-      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
       "parameters": [],
       "body": {
         "mimeType": "application/json",
@@ -193,7 +231,12 @@
       "method": "GET",
       "url": "{{ _.base_url }}/users",
       "headers": [],
-      "parameters": [{ "name": "limit", "value": "500" }],
+      "parameters": [
+        {
+          "name": "limit",
+          "value": "500"
+        }
+      ],
       "body": {},
       "metaSortKey": 2
     },
@@ -209,7 +252,6 @@
       "body": {},
       "metaSortKey": 3
     },
-
     {
       "_id": "fld_products",
       "_type": "request_group",
@@ -225,7 +267,12 @@
       "description": "price is in the smallest currency unit: 500000 kobo = NGN 5,000.",
       "method": "POST",
       "url": "{{ _.base_url }}/products",
-      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
       "parameters": [],
       "body": {
         "mimeType": "application/json",
@@ -243,9 +290,19 @@
       "url": "{{ _.base_url }}/products",
       "headers": [],
       "parameters": [
-        { "name": "page", "value": "1" },
-        { "name": "limit", "value": "20" },
-        { "name": "search", "value": "shirt", "disabled": true }
+        {
+          "name": "page",
+          "value": "1"
+        },
+        {
+          "name": "limit",
+          "value": "20"
+        },
+        {
+          "name": "search",
+          "value": "shirt",
+          "disabled": true
+        }
       ],
       "body": {},
       "metaSortKey": 1
@@ -261,6 +318,112 @@
       "parameters": [],
       "body": {},
       "metaSortKey": 2
+    },
+    {
+      "_id": "fld_auth",
+      "_type": "request_group",
+      "parentId": "wrk_ecommerce",
+      "name": "Auth",
+      "metaSortKey": 0.5
+    },
+    {
+      "_id": "req_auth_register",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Register",
+      "method": "POST",
+      "url": "{{ _.base_url }}/auth/register",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"customer@example.com\",\n  \"password\": \"supersecret\",\n  \"firstName\": \"Cora\",\n  \"lastName\": \"Customer\"\n}"
+      },
+      "metaSortKey": 0
+    },
+    {
+      "_id": "req_auth_login",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Login",
+      "description": "Run after Register. Me, Refresh and Logout use the tokens it returns.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/auth/login",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"customer@example.com\",\n  \"password\": \"supersecret\"\n}"
+      },
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_auth_me",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Me",
+      "method": "GET",
+      "url": "{{ _.base_url }}/auth/me",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
+        }
+      ],
+      "parameters": [],
+      "body": {},
+      "metaSortKey": 2
+    },
+    {
+      "_id": "req_auth_refresh",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Refresh",
+      "description": "Works once per Login: the token is single use. Log in again to repeat.",
+      "method": "POST",
+      "url": "{{ _.base_url }}/auth/refresh",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"refreshToken\": \"{{ _.refresh_token }}\"\n}"
+      },
+      "metaSortKey": 3
+    },
+    {
+      "_id": "req_auth_logout",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Logout",
+      "method": "POST",
+      "url": "{{ _.base_url }}/auth/logout",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"refreshToken\": \"{{ _.refresh_token }}\"\n}"
+      },
+      "metaSortKey": 4
     }
   ]
 }

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import config from '../config/env.js';
+import { loginSchema, refreshSchema, registerSchema } from '../auth/schemas/AuthSchema.js';
 import { createProductSchema } from '../product/schemas/ProductSchema.js';
 import { createUserSchema, updateUserSchema } from '../user/schemas/UserSchema.js';
 
@@ -37,6 +38,24 @@ const paginated = (itemRef: string) => ({
   },
 });
 
+const jsonBody = (name: string) => ({
+  required: true,
+  content: { 'application/json': { schema: { $ref: `#/components/schemas/${name}` } } },
+});
+
+const jsonResponse = (description: string, name: string) => ({
+  description,
+  content: {
+    'application/json': { schema: envelope({ $ref: `#/components/schemas/${name}` }) },
+  },
+});
+
+const tokenPairProperties = {
+  accessToken: { type: 'string', description: 'JWT. Send as `Authorization: Bearer <token>`' },
+  refreshToken: { type: 'string', description: 'Single use: exchange it at /auth/refresh' },
+  expiresIn: { type: 'integer', description: 'Access token lifetime in seconds' },
+};
+
 const openapi = {
   openapi: '3.1.0',
   info: {
@@ -53,6 +72,69 @@ const openapi = {
         tags: ['System'],
         summary: 'Health check',
         responses: { '200': { description: 'Service is up' } },
+      },
+    },
+    '/auth/register': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Register a customer and log in',
+        requestBody: jsonBody('RegisterInput'),
+        responses: {
+          '201': jsonResponse('Registered', 'AuthResult'),
+          '400': { description: 'Validation failed' },
+          '409': { description: 'Email already in use' },
+        },
+      },
+    },
+    '/auth/login': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Log in',
+        requestBody: jsonBody('LoginInput'),
+        responses: {
+          '200': jsonResponse('Logged in', 'AuthResult'),
+          '400': { description: 'Validation failed' },
+          '401': { description: 'Invalid email or password' },
+          '403': { description: 'Account not active' },
+        },
+      },
+    },
+    '/auth/refresh': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Exchange a refresh token for a new pair',
+        description:
+          'Each refresh token works once. Replaying one more than 10 seconds after it was used ' +
+          'ends the whole session.',
+        requestBody: jsonBody('RefreshInput'),
+        responses: {
+          '200': jsonResponse('Tokens refreshed', 'TokenPair'),
+          '400': { description: 'Validation failed' },
+          '401': { description: 'Invalid or expired refresh token' },
+          '403': { description: 'Account not active' },
+        },
+      },
+    },
+    '/auth/logout': {
+      post: {
+        tags: ['Auth'],
+        summary: 'End the session a refresh token belongs to',
+        requestBody: jsonBody('RefreshInput'),
+        responses: {
+          '200': { description: 'Logged out' },
+          '400': { description: 'Validation failed' },
+        },
+      },
+    },
+    '/auth/me': {
+      get: {
+        tags: ['Auth'],
+        summary: 'Current user',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': jsonResponse('Current user', 'User'),
+          '401': { description: 'Authentication required' },
+        },
       },
     },
     '/products': {
@@ -214,7 +296,18 @@ const openapi = {
     },
   },
   components: {
+    securitySchemes: {
+      bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
+    },
     schemas: {
+      RegisterInput: requestSchema(registerSchema),
+      LoginInput: requestSchema(loginSchema),
+      RefreshInput: requestSchema(refreshSchema),
+      TokenPair: { type: 'object', properties: tokenPairProperties },
+      AuthResult: {
+        type: 'object',
+        properties: { user: { $ref: '#/components/schemas/User' }, ...tokenPairProperties },
+      },
       Role: { type: 'string', enum: ['CUSTOMER', 'ADMIN', 'SUPER_ADMIN'] },
       UserStatus: { type: 'string', enum: ['PENDING_ACTIVATION', 'ACTIVE', 'DEACTIVATED'] },
       User: {
