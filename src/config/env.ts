@@ -13,11 +13,13 @@ const required = (key: string, value: string | undefined): string => {
   return value;
 };
 
-// A whole number of at least 1. Fails at startup rather than silently using a bad lifetime.
-const positiveInt = (key: string, fallback: number): number => {
+// A whole number of at least `min`. Fails at startup rather than silently using a bad value.
+const wholeNumber = (key: string, fallback: number, min = 1): number => {
   const raw = process.env[key];
   const n = raw ? Number(raw) : fallback;
-  if (!Number.isInteger(n) || n < 1) throw new Error(`${key} must be a positive whole number`);
+  if (!Number.isInteger(n) || n < min) {
+    throw new Error(`${key} must be a whole number of at least ${min}`);
+  }
   return n;
 };
 
@@ -38,8 +40,14 @@ const config = {
   apiUrl: process.env.API_URL ?? 'http://localhost:3000',
   jwtAccessSecret: secret('JWT_ACCESS_SECRET'),
   // Seconds.
-  jwtAccessTtl: positiveInt('JWT_ACCESS_TTL', 900),
-  refreshTokenTtlDays: positiveInt('REFRESH_TOKEN_TTL_DAYS', 30),
+  jwtAccessTtl: wholeNumber('JWT_ACCESS_TTL', 900),
+  refreshTokenTtlDays: wholeNumber('REFRESH_TOKEN_TTL_DAYS', 30),
+  // How many proxies in front of the app may set X-Forwarded-For. With 0 the header is ignored:
+  // anyone can send it, so trusting it without a proxy lets clients fake their IP.
+  trustProxy: wholeNumber('TRUST_PROXY', 0, 0),
+  // Per IP: failed logins per 15 minutes, and registrations per hour.
+  loginRateLimit: wholeNumber('LOGIN_RATE_LIMIT', 10),
+  registerRateLimit: wholeNumber('REGISTER_RATE_LIMIT', 5),
 };
 
 export default config;

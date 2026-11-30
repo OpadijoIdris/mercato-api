@@ -45,12 +45,6 @@ const logger = winston.createLogger({
 // Helpers
 // ---------------------------------------------------------------------------
 
-function clientIp(req: Request): string | undefined {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string') return forwarded.split(',')[0]?.trim();
-  return req.socket.remoteAddress;
-}
-
 function build(
   req: AppRequest,
   type: LogPayload['type'],
@@ -64,7 +58,7 @@ function build(
     age: Date.now() - startTime.getTime(),
     endpoint: req.originalUrl || req.url,
     tag: req.tag ?? '',
-    payload: { verb: req.method, client: clientIp(req), ...payload },
+    payload: { verb: req.method, client: req.ip, ...payload },
   };
 }
 
