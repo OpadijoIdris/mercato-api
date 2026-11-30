@@ -1,16 +1,21 @@
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import app from '../src/app.js';
+import { signInAs } from './helpers/auth.js';
 import { resetTestDb } from './helpers/db.js';
+
+let bearer = '';
 
 beforeAll(async () => {
   await resetTestDb();
+  ({ bearer } = await signInAs('ADMIN'));
 });
 
 describe('products API', () => {
   it('creates, lists and fetches a product', async () => {
     const created = await request(app)
       .post('/products')
+      .set('Authorization', bearer)
       .send({ name: 'T-shirt', description: 'Cotton', price: 500000, stock: 10 });
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({
@@ -37,7 +42,10 @@ describe('products API', () => {
   });
 
   it('rejects an invalid payload with a 400 envelope', async () => {
-    const res = await request(app).post('/products').send({ name: 'Bad', price: -5 });
+    const res = await request(app)
+      .post('/products')
+      .set('Authorization', bearer)
+      .send({ name: 'Bad', price: -5 });
     expect(res.status).toBe(400);
     expect(res.body.status).toBe('failed');
   });
