@@ -16,6 +16,7 @@
     "db:generate": "prisma generate",
     "migrate": "prisma migrate deploy",
     "migrate:dev": "prisma migrate dev && prisma generate",
+    "seed": "tsx scripts/seed.ts",
     "db:studio": "prisma studio",
     "docker:up": "docker compose -f docker-compose.local.yml up -d",
     "docker:down": "docker compose -f docker-compose.local.yml down",
