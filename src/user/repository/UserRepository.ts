@@ -1,9 +1,16 @@
 import prisma from '../../database/prisma.js';
 import { withUniqueGuard } from '../../database/errors.js';
+import type { Tx } from '../../database/transaction.js';
 import { omitUndefined } from '../../database/omitUndefined.js';
 import type { Prisma } from '../../database/generated/client.js';
 import { toSkipTake } from '../../util/pagination.js';
-import type { CreateUserInput, ListUsersQuery, UpdateUserInput, User } from '../models/User.js';
+import type {
+  CreateUserInput,
+  ListUsersQuery,
+  UpdateUserInput,
+  User,
+  UserCredentials,
+} from '../models/User.js';
 
 function buildWhere(filter: Pick<ListUsersQuery, 'role' | 'search'>): Prisma.UserWhereInput {
   const where: Prisma.UserWhereInput = {};
@@ -15,10 +22,21 @@ function buildWhere(filter: Pick<ListUsersQuery, 'role' | 'search'>): Prisma.Use
   return where;
 }
 
-const findById = (id: string): Promise<User | null> => prisma.user.findUnique({ where: { id } });
+const findById = (id: string, tx: Tx = prisma): Promise<User | null> =>
+  tx.user.findUnique({ where: { id } });
 
 const findByEmail = (email: string): Promise<User | null> =>
   prisma.user.findUnique({ where: { email } });
+
+// The only query that reads the password hash. For login: never return it from a service.
+const findCredentials = (email: string): Promise<UserCredentials | null> =>
+  prisma.user.findUnique({
+    where: { email },
+    select: { id: true, password: true, status: true },
+  });
+
+const recordLogin = (id: string, tx: Tx): Promise<User> =>
+  tx.user.update({ where: { id }, data: { lastLoginAt: new Date() } });
 
 // Returns one page of users plus the total matching count, read in a single transaction.
 async function list(query: ListUsersQuery): Promise<{ items: User[]; total: number }> {
@@ -45,4 +63,13 @@ const remove = async (id: string): Promise<void> => {
   await prisma.user.delete({ where: { id } });
 };
 
-export default { findById, findByEmail, list, create, update, remove };
+export default {
+  findById,
+  findByEmail,
+  findCredentials,
+  recordLogin,
+  list,
+  create,
+  update,
+  remove,
+};

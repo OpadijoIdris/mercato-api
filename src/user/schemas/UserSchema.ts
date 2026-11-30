@@ -12,7 +12,13 @@ const email = z
   .trim()
   .meta({ format: 'email', maxLength: 254, example: 'jane.doe@example.com' })
   .pipe(z.email().max(254));
-const name = z.string().trim().min(1).max(100);
+const name = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  // Postgres text can't hold a NUL character: unchecked, it would surface as a 500.
+  .refine((v) => !v.includes('\0'), 'contains an invalid character');
 // Loose E.164: optional +, then 7–15 digits.
 const phone = optionalText(
   z
@@ -24,8 +30,13 @@ const phone = optionalText(
 
 export const createUserSchema = z.object({
   email,
-  // bcrypt only uses the first 72 bytes, so longer passwords would be silently truncated.
-  password: z.string().min(8).max(72),
+  // bcrypt only uses the first 72 BYTES, so longer passwords would be silently truncated. One
+  // character can take up to 4 bytes, so counting characters is not enough.
+  password: z
+    .string()
+    .min(8)
+    .max(72)
+    .refine((v) => Buffer.byteLength(v) <= 72, 'is too long (72 bytes maximum)'),
   firstName: name,
   lastName: name,
   phone,
