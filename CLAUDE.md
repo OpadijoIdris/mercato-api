@@ -201,13 +201,14 @@ All must pass: `typecheck`, `lint`, `format:check`, `test`, `build`.
 - `GET /`, `GET /health` — Health check
 - `GET /products` (paginated: `page`, `limit`, `search`), `POST /products`, `GET /products/:id`
 - `POST /auth/register|login|refresh|logout`, `GET /auth/me` (Bearer)
-- `GET /users` (paginated: `page`, `limit`, `role`, `search`), `POST /users`
-- `GET|PATCH|DELETE /users/:id`
+- `GET /admin/customers` (paginated: `page`, `limit`, `search`), `GET|PATCH /admin/customers/:id` (staff)
 - `GET /docs` — API reference
 
-User routes are unauthenticated for now. When auth lands they move under `/admin` behind
-`authMiddleware` + `requireRole(ADMIN)`. Passwords are bcrypt-hashed and omitted from every Prisma
-query by default (`src/database/prisma.ts`).
+`POST /products` and everything under `/admin` is staff only (ADMIN or SUPER_ADMIN). Guards live in
+`src/middleware/auth.ts`, and `routes/admin.ts` applies them to the whole router. `npm run seed`
+creates the one SUPER_ADMIN (`src/staff/`). Passwords are bcrypt-hashed and omitted from every
+Prisma query by default (`src/database/prisma.ts`). Anything that changes a user's sessions or
+status runs inside `withUserLock` (`src/database/transaction.ts`).
 
 ## Deviations from Branda
 

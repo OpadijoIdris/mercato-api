@@ -16,7 +16,7 @@ answers enquiries, including from visitors who aren't signed in.
 
 - [x] Layered architecture, response envelope, centralised error handling, structured logging
 - [x] Interactive API docs (OpenAPI 3.1 + Scalar)
-- [x] Users API: CRUD, pagination, filtering, search, bcrypt password hashing
+- [x] Customer management for staff: pagination, search, update
 - [x] Products API: create, list, get
 - [ ] Authentication: JWT access and refresh tokens, roles (customer / admin)
 - [ ] Product catalogue: categories, images, inventory, search
@@ -51,7 +51,7 @@ routes → controllers → services → repositories → database
 
 | Layer            | Responsibility                                                          |
 | ---------------- | ----------------------------------------------------------------------- |
-| **Routes**       | Map URLs to controllers (and, soon, auth and role guards)               |
+| **Routes**       | Map URLs to controllers and apply auth and role guards                  |
 | **Controllers**  | Validate input with Zod, call a service, send a consistent response     |
 | **Services**     | Business rules; throw `AppError(status, message)` for expected failures |
 | **Repositories** | Thin data-access wrappers over Prisma                                   |
@@ -71,7 +71,7 @@ Some design decisions worth noting:
 - **Uniqueness is enforced by the database.** An email check gives a friendly error, and the
   unique index is the real guarantee, so concurrent sign-ups with the same email still get a
   clean `409` instead of a duplicate row or a `500`.
-- **Secrets are masked in logs** (passwords, tokens, authorization headers).
+- **Secrets are redacted in logs** (passwords, tokens, authorization headers).
 
 ### Project structure
 
@@ -98,7 +98,7 @@ tests/                     Unit and end-to-end tests
 git clone https://github.com/OpadijoIdris/mercato-api.git
 cd mercato-api
 npm install                  # also generates the Prisma client
-cp .env.example .env
+cp .env.example .env         # then set JWT_ACCESS_SECRET
 npm run docker:up            # Postgres on localhost:5434 (dev + test databases)
 npm run migrate              # apply database migrations
 npm run dev                  # http://localhost:3000
@@ -113,25 +113,23 @@ environment. It contains every endpoint with example bodies, plus deliberate err
 
 ## API
 
-| Method | Endpoint         | Description                                    |
-| ------ | ---------------- | ---------------------------------------------- |
-| GET    | `/health`        | Health check                                   |
-| POST   | `/auth/register` | Register a customer and log in                 |
-| POST   | `/auth/login`    | Log in                                         |
-| POST   | `/auth/refresh`  | Rotate the refresh token                       |
-| POST   | `/auth/logout`   | End the session                                |
-| GET    | `/auth/me`       | Current user (Bearer token)                    |
-| GET    | `/users`         | List users (`page`, `limit`, `role`, `search`) |
-| POST   | `/users`         | Create a user                                  |
-| GET    | `/users/:id`     | Get a user                                     |
-| PATCH  | `/users/:id`     | Update a user                                  |
-| DELETE | `/users/:id`     | Delete a user                                  |
-| GET    | `/products`      | List products (`page`, `limit`, `search`)      |
-| POST   | `/products`      | Create a product                               |
-| GET    | `/products/:id`  | Get a product                                  |
+| Method | Endpoint               | Description                                       |
+| ------ | ---------------------- | ------------------------------------------------- |
+| GET    | `/health`              | Health check                                      |
+| POST   | `/auth/register`       | Register a customer and log in                    |
+| POST   | `/auth/login`          | Log in                                            |
+| POST   | `/auth/refresh`        | Rotate the refresh token                          |
+| POST   | `/auth/logout`         | End the session                                   |
+| GET    | `/auth/me`             | Current user (Bearer token)                       |
+| GET    | `/admin/customers`     | List customers (`page`, `limit`, `search`). Staff |
+| GET    | `/admin/customers/:id` | Get a customer. Staff                             |
+| PATCH  | `/admin/customers/:id` | Update a customer. Staff                          |
+| GET    | `/products`            | List products (`page`, `limit`, `search`)         |
+| POST   | `/products`            | Create a product. Staff                           |
+| GET    | `/products/:id`        | Get a product                                     |
 
-> User endpoints are open while authentication is being built; they move behind admin-only
-> access when auth lands.
+> "Staff" endpoints need an admin or super admin access token. `npm run seed` creates the one super
+> admin from the `SUPER_ADMIN_*` variables; running it again changes nothing.
 
 ## Scripts
 
