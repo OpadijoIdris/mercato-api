@@ -3,7 +3,6 @@ import ResponseService from '../util/response.js';
 import adminRoutes from './admin.js';
 import authRoutes from './auth.js';
 import productRoutes from './product.js';
-import userRoutes from './user.js';
 
 const router = Router();
 
@@ -15,7 +14,6 @@ router.get('/health', health);
 
 router.use('/auth', authRoutes);
 router.use('/products', productRoutes);
-router.use('/users', userRoutes);
 router.use('/admin', adminRoutes);
 
 export default router;

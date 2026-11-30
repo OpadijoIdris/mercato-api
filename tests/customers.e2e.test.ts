@@ -37,6 +37,11 @@ describe('access', () => {
     const root = await signInAs('SUPER_ADMIN');
     expect((await get('', root.bearer)).status).toBe(200);
   });
+
+  it('no longer serves /users', async () => {
+    const res = await request(app).get('/users').set('Authorization', admin.bearer);
+    expect(res.status).toBe(404);
+  });
 });
 
 describe('customer management', () => {

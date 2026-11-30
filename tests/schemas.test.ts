@@ -72,8 +72,8 @@ describe('user schemas', () => {
 
 describe('generated API docs', () => {
   it('documents request bodies straight from the Zod schemas', () => {
-    const { CreateUserInput, CreateProductInput } = openapi.components.schemas;
-    expect(CreateUserInput).toMatchObject({
+    const { RegisterInput, CreateProductInput } = openapi.components.schemas;
+    expect(RegisterInput).toMatchObject({
       required: ['email', 'password', 'firstName', 'lastName'],
       properties: { email: { format: 'email' }, password: { minLength: 8, maxLength: 72 } },
     });
@@ -82,6 +82,6 @@ describe('generated API docs', () => {
       properties: { price: { type: 'integer', minimum: 0, maximum: 2_147_483_647 } },
     });
     // Unknown keys are stripped, not rejected, so the docs must not claim otherwise.
-    expect(CreateUserInput).not.toHaveProperty('additionalProperties');
+    expect(RegisterInput).not.toHaveProperty('additionalProperties');
   });
 });
