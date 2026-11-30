@@ -60,3 +60,19 @@ export const listUsersQuerySchema = z.object({
   search: optionalText(z.string().trim().max(100)),
 });
 export type ListUsersQuery = z.infer<typeof listUsersQuerySchema>;
+
+export const updateCustomerSchema = z
+  .object({ email, firstName: name, lastName: name, phone })
+  .partial()
+  .refine((values) => Object.values(values).some((v) => v !== undefined), {
+    message: 'Provide at least one field to update',
+  })
+  .meta({ minProperties: 1 });
+export type UpdateCustomerInput = z.infer<typeof updateCustomerSchema>;
+
+export const listCustomersQuerySchema = z.object({
+  ...pageQueryShape,
+  // Case-insensitive match against email, first name and last name.
+  search: optionalText(z.string().trim().max(100)),
+});
+export type ListCustomersQuery = z.infer<typeof listCustomersQuerySchema>;
