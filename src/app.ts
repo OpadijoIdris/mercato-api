@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import { apiReference } from '@scalar/express-api-reference';
+import config from './config/env.js';
 import routes from './routes/index.js';
 import { requestLogger, responseLogger, errorLogger } from './middleware/log.js';
 import errorHandler from './middleware/error.js';
@@ -9,7 +10,7 @@ import openapi from './docs/openapi.js';
 
 const app = express();
 
-app.set('trust proxy', 1);
+app.set('trust proxy', config.trustProxy);
 
 app.use(cors());
 app.use(express.json());
