@@ -38,6 +38,10 @@ jobs:
           node-version: 22
           cache: 'npm'
 
+      # Match the npm that writes package-lock.json locally: npm 10 (bundled with Node 22)
+      # rejects lockfiles from npm 11 that omit optional wasm-only dependencies.
+      - run: npm install -g npm@11.6.2
+
       - run: npm ci
       - run: npm run db:generate
 
