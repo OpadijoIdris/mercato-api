@@ -41,6 +41,13 @@ describe('users API', () => {
     expect(res.body.status).toBe('failed');
   });
 
+  it('refuses to create a SUPER_ADMIN through the API', async () => {
+    const res = await request(app)
+      .post('/users')
+      .send({ ...newUser, email: 'sneaky@example.com', role: 'SUPER_ADMIN' });
+    expect(res.status).toBe(400);
+  });
+
   it('lists users with pagination and no password fields', async () => {
     const res = await request(app).get('/users?page=1&limit=10');
     expect(res.status).toBe(200);
