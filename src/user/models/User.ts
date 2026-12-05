@@ -12,6 +12,4 @@ export type {
   CreateUserInput,
   ListCustomersQuery,
   UpdateCustomerInput,
-  ListUsersQuery,
-  UpdateUserInput,
 } from '../schemas/UserSchema.js';

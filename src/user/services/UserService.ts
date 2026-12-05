@@ -3,12 +3,11 @@ import { UniqueConstraintError } from '../../database/errors.js';
 import AppError from '../../util/AppError.js';
 import { paginate, type Paginated } from '../../util/pagination.js';
 import passwordUtil from '../../util/password.js';
+import { Role } from '../constants/Roles.js';
 import type {
   CreateUserInput,
   ListCustomersQuery,
   UpdateCustomerInput,
-  ListUsersQuery,
-  UpdateUserInput,
   User,
 } from '../models/User.js';
 
@@ -36,39 +35,6 @@ async function guardEmailConflict<T>(write: () => Promise<T>): Promise<T> {
   }
 }
 
-async function list(query: ListUsersQuery): Promise<Paginated<User>> {
-  const { items, total } = await UserRepository.list(query);
-  return paginate(items, total, query);
-}
-
-async function getById(id: string): Promise<User> {
-  const user = await UserRepository.findById(id);
-  if (!user) throw new AppError(404, 'User not found');
-  return user;
-}
-
-async function create(input: CreateUserInput): Promise<User> {
-  const email = normalizeEmail(input.email);
-  await assertEmailAvailable(email);
-  const password = await passwordUtil.hash(input.password);
-  return guardEmailConflict(() => UserRepository.create({ ...input, email, password }));
-}
-
-async function update(id: string, input: UpdateUserInput): Promise<User> {
-  await getById(id);
-  const values: UpdateUserInput = { ...input };
-  if (input.email !== undefined) {
-    values.email = normalizeEmail(input.email);
-    await assertEmailAvailable(values.email, id);
-  }
-  return guardEmailConflict(() => UserRepository.update(id, values));
-}
-
-async function remove(id: string): Promise<void> {
-  await getById(id);
-  await UserRepository.remove(id);
-}
-
 async function listCustomers(query: ListCustomersQuery): Promise<Paginated<User>> {
   const { items, total } = await UserRepository.listCustomers(query);
   return paginate(items, total, query);
@@ -81,6 +47,15 @@ async function getCustomer(id: string): Promise<User> {
   return user;
 }
 
+async function createCustomer(input: CreateUserInput): Promise<User> {
+  const email = normalizeEmail(input.email);
+  await assertEmailAvailable(email);
+  const password = await passwordUtil.hash(input.password);
+  return guardEmailConflict(() =>
+    UserRepository.create({ ...input, email, password, role: Role.CUSTOMER }),
+  );
+}
+
 async function updateCustomer(id: string, input: UpdateCustomerInput): Promise<User> {
   await getCustomer(id);
   const values: UpdateCustomerInput = { ...input };
@@ -91,14 +66,4 @@ async function updateCustomer(id: string, input: UpdateCustomerInput): Promise<U
   return guardEmailConflict(() => UserRepository.updateCustomer(id, values));
 }
 
-export default {
-  listCustomers,
-  getCustomer,
-  updateCustomer,
-  list,
-  getById,
-  create,
-  update,
-  remove,
-  normalizeEmail,
-};
+export default { listCustomers, getCustomer, createCustomer, updateCustomer, normalizeEmail };
