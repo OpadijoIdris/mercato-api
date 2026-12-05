@@ -3,7 +3,14 @@ import { UniqueConstraintError } from '../../database/errors.js';
 import AppError from '../../util/AppError.js';
 import { paginate, type Paginated } from '../../util/pagination.js';
 import passwordUtil from '../../util/password.js';
-import type { CreateUserInput, ListUsersQuery, UpdateUserInput, User } from '../models/User.js';
+import type {
+  CreateUserInput,
+  ListCustomersQuery,
+  UpdateCustomerInput,
+  ListUsersQuery,
+  UpdateUserInput,
+  User,
+} from '../models/User.js';
 
 const EMAIL_TAKEN = 'A user with this email already exists';
 
@@ -62,4 +69,36 @@ async function remove(id: string): Promise<void> {
   await UserRepository.remove(id);
 }
 
-export default { list, getById, create, update, remove, normalizeEmail };
+async function listCustomers(query: ListCustomersQuery): Promise<Paginated<User>> {
+  const { items, total } = await UserRepository.listCustomers(query);
+  return paginate(items, total, query);
+}
+
+// Staff accounts answer 404 too: customer management must not reach them.
+async function getCustomer(id: string): Promise<User> {
+  const user = await UserRepository.findCustomer(id);
+  if (!user) throw new AppError(404, 'Customer not found');
+  return user;
+}
+
+async function updateCustomer(id: string, input: UpdateCustomerInput): Promise<User> {
+  await getCustomer(id);
+  const values: UpdateCustomerInput = { ...input };
+  if (input.email !== undefined) {
+    values.email = normalizeEmail(input.email);
+    await assertEmailAvailable(values.email, id);
+  }
+  return guardEmailConflict(() => UserRepository.updateCustomer(id, values));
+}
+
+export default {
+  listCustomers,
+  getCustomer,
+  updateCustomer,
+  list,
+  getById,
+  create,
+  update,
+  remove,
+  normalizeEmail,
+};
