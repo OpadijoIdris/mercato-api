@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import winston from 'winston';
 import type { Request, Response } from 'express';
 import config from '../config/env.js';
+import { maskSecrets } from './mask.js';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -39,27 +40,6 @@ const logger = winston.createLogger({
   ),
   transports: [new winston.transports.Console({ silent: config.env === 'test' })],
 });
-
-// ---------------------------------------------------------------------------
-// Masking
-// ---------------------------------------------------------------------------
-
-// Fields that must never be written to logs in clear text (matched case-insensitively).
-const MASKED_FIELDS = ['authorization', 'password', 'pin', 'apikey', 'secret', 'token', 'cookie'];
-
-function maskSecureFields(body: unknown): unknown {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) return body;
-  const masked: Record<string, unknown> = { ...(body as Record<string, unknown>) };
-  for (const key of Object.keys(masked)) {
-    const value = masked[key];
-    if (MASKED_FIELDS.includes(key.toLowerCase()) && value) {
-      const str = String(value);
-      const keep = Math.min(4, Math.floor(str.length / 4));
-      masked[key] = `${str.substring(0, keep)}****${str.substring(str.length - keep)}`;
-    }
-  }
-  return masked;
-}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -104,9 +84,9 @@ function request(req: AppRequest): void {
   if (!req.tag) return;
   logger.info(
     build(req, 'request', {
-      headers: maskSecureFields(req.headers),
-      query: maskSecureFields(req.query),
-      body: maskSecureFields(req.body),
+      headers: maskSecrets(req.headers),
+      query: maskSecrets(req.query),
+      body: maskSecrets(req.body),
     }),
   );
 }
@@ -114,15 +94,15 @@ function request(req: AppRequest): void {
 function response(res: AppResponse, responseCode: number, body: unknown): void {
   if (!res.req?.tag) return;
   const level = responseCode >= 500 ? 'error' : responseCode >= 400 ? 'warn' : 'info';
-  logger.log(level, build(res.req, 'response', { responseCode, body }));
+  logger.log(level, build(res.req, 'response', { responseCode, body: maskSecrets(body) }));
 }
 
 function error(req: AppRequest, err: unknown, classification?: string): void {
   if (!req.tag || !(err instanceof Error)) return;
   logger.error(
     build(req, 'error', {
-      query: maskSecureFields(req.query),
-      requestBody: maskSecureFields(req.body),
+      query: maskSecrets(req.query),
+      requestBody: maskSecrets(req.body),
       classification: classification ?? err.name,
       body: { message: err.message, source: err.name, description: err.stack },
     }),
@@ -131,7 +111,7 @@ function error(req: AppRequest, err: unknown, classification?: string): void {
 
 function info(req: AppRequest, data: unknown, classification?: string): void {
   if (!req.tag) return;
-  logger.info(build(req, 'info', { classification, body: data }));
+  logger.info(build(req, 'info', { classification, body: maskSecrets(data) }));
 }
 
 // For errors raised outside a request context (or swallowed by a controller).
@@ -141,7 +121,13 @@ function logRawError(e: unknown, classification?: string, context?: Record<strin
     service: 'api',
     type: 'error',
     created: new Date(),
-    payload: { message: err?.message, name: err?.name, stack: err?.stack, classification, context },
+    payload: {
+      message: err?.message,
+      name: err?.name,
+      stack: err?.stack,
+      classification,
+      context: maskSecrets(context),
+    },
   });
 }
 
