@@ -28,6 +28,9 @@ const findById = (id: string, tx: Tx = prisma): Promise<User | null> =>
 const findCustomer = (id: string): Promise<User | null> =>
   prisma.user.findFirst({ where: { id, role: Role.CUSTOMER } });
 
+const findSuperAdmin = (): Promise<User | null> =>
+  prisma.user.findFirst({ where: { role: Role.SUPER_ADMIN } });
+
 const findByEmail = (email: string): Promise<User | null> =>
   prisma.user.findUnique({ where: { email } });
 
@@ -69,6 +72,7 @@ const updateCustomer = (id: string, values: UpdateCustomerInput): Promise<User> 
 export default {
   findById,
   findCustomer,
+  findSuperAdmin,
   findByEmail,
   findCredentials,
   recordLogin,
