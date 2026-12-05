@@ -200,6 +200,7 @@ All must pass: `typecheck`, `lint`, `format:check`, `test`, `build`.
 
 - `GET /`, `GET /health` — Health check
 - `GET /products` (paginated: `page`, `limit`, `search`), `POST /products`, `GET /products/:id`
+- `POST /auth/register|login|refresh|logout`, `GET /auth/me` (Bearer)
 - `GET /users` (paginated: `page`, `limit`, `role`, `search`), `POST /users`
 - `GET|PATCH|DELETE /users/:id`
 - `GET /docs` — API reference

@@ -113,17 +113,22 @@ environment. It contains every endpoint with example bodies, plus deliberate err
 
 ## API
 
-| Method | Endpoint        | Description                                    |
-| ------ | --------------- | ---------------------------------------------- |
-| GET    | `/health`       | Health check                                   |
-| GET    | `/users`        | List users (`page`, `limit`, `role`, `search`) |
-| POST   | `/users`        | Create a user                                  |
-| GET    | `/users/:id`    | Get a user                                     |
-| PATCH  | `/users/:id`    | Update a user                                  |
-| DELETE | `/users/:id`    | Delete a user                                  |
-| GET    | `/products`     | List products (`page`, `limit`, `search`)      |
-| POST   | `/products`     | Create a product                               |
-| GET    | `/products/:id` | Get a product                                  |
+| Method | Endpoint         | Description                                    |
+| ------ | ---------------- | ---------------------------------------------- |
+| GET    | `/health`        | Health check                                   |
+| POST   | `/auth/register` | Register a customer and log in                 |
+| POST   | `/auth/login`    | Log in                                         |
+| POST   | `/auth/refresh`  | Rotate the refresh token                       |
+| POST   | `/auth/logout`   | End the session                                |
+| GET    | `/auth/me`       | Current user (Bearer token)                    |
+| GET    | `/users`         | List users (`page`, `limit`, `role`, `search`) |
+| POST   | `/users`         | Create a user                                  |
+| GET    | `/users/:id`     | Get a user                                     |
+| PATCH  | `/users/:id`     | Update a user                                  |
+| DELETE | `/users/:id`     | Delete a user                                  |
+| GET    | `/products`      | List products (`page`, `limit`, `search`)      |
+| POST   | `/products`      | Create a product                               |
+| GET    | `/products/:id`  | Get a product                                  |
 
 > User endpoints are open while authentication is being built; they move behind admin-only
 > access when auth lands.
