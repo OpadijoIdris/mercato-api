@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { Role } from '../user/constants/Roles.js';
 import { UserStatus } from '../user/constants/UserStatus.js';
 import type { User } from '../user/models/User.js';
 import UserRepository from '../user/repository/UserRepository.js';
@@ -36,3 +37,16 @@ export function currentUser(req: Request): User {
   if (!req.user) throw unauthenticated();
   return req.user;
 }
+
+// Guards: use after `authenticate`. 401 = we don't know who you are; 403 = we do, and you may not.
+const requireRole =
+  (...roles: Role[]) =>
+  (req: Request, _res: Response, next: NextFunction): void => {
+    if (!roles.includes(currentUser(req).role)) {
+      throw new AppError(403, 'You do not have permission to do this');
+    }
+    next();
+  };
+
+export const requireStaff = requireRole(Role.ADMIN, Role.SUPER_ADMIN);
+export const requireSuperAdmin = requireRole(Role.SUPER_ADMIN);
