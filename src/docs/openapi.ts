@@ -50,6 +50,8 @@ const jsonResponse = (description: string, name: string) => ({
   },
 });
 
+const rateLimited = { '429': { description: 'Too many attempts: see the Retry-After header' } };
+
 const staffErrors = {
   '401': { description: 'Authentication required' },
   '403': { description: 'Staff only' },
@@ -88,6 +90,7 @@ const openapi = {
           '201': jsonResponse('Registered', 'AuthResult'),
           '400': { description: 'Validation failed' },
           '409': { description: 'Email already in use' },
+          ...rateLimited,
         },
       },
     },
@@ -101,6 +104,7 @@ const openapi = {
           '400': { description: 'Validation failed' },
           '401': { description: 'Invalid email or password' },
           '403': { description: 'Account not active' },
+          ...rateLimited,
         },
       },
     },

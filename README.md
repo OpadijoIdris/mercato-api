@@ -18,7 +18,8 @@ answers enquiries, including from visitors who aren't signed in.
 - [x] Interactive API docs (OpenAPI 3.1 + Scalar)
 - [x] Customer management for staff: pagination, search, update
 - [x] Products API: create, list, get
-- [ ] Authentication: JWT access and refresh tokens, roles (customer / admin)
+- [x] Authentication: JWT access tokens, rotating refresh tokens, role guards, rate limiting
+- [ ] Staff accounts: jobs and permissions managed by the super admin
 - [ ] Product catalogue: categories, images, inventory, search
 - [ ] Cart
 - [ ] Orders and checkout
@@ -71,6 +72,7 @@ Some design decisions worth noting:
 - **Uniqueness is enforced by the database.** An email check gives a friendly error, and the
   unique index is the real guarantee, so concurrent sign-ups with the same email still get a
   clean `409` instead of a duplicate row or a `500`.
+- **Login and registration are rate-limited** per IP, and a forged `X-Forwarded-For` is ignored.
 - **Secrets are redacted in logs** (passwords, tokens, authorization headers).
 
 ### Project structure

@@ -221,5 +221,5 @@ status runs inside `withUserLock` (`src/database/transaction.ts`).
   docs, so the three can't drift apart.
 - **All application code in `src/`** — Branda keeps `app.ts`, `routes/`, `middleware/` and
   `config/` at the repo root; here they live in `src/` so the build compiles one folder.
-- **No Redis, auth, rate limiting or OpenTelemetry yet** — add them following Branda's
-  `database/redis`, `middleware/auth.ts`, `middleware/ratelimit.ts`, `tracing.ts` when needed.
+- **No Redis, ever** — Postgres holds anything stateful; rate-limit counters are in memory.
+- **No OpenTelemetry yet** — follow Branda's `tracing.ts` when needed.
