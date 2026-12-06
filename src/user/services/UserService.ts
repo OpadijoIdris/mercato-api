@@ -62,4 +62,4 @@ async function remove(id: string): Promise<void> {
   await UserRepository.remove(id);
 }
 
-export default { list, getById, create, update, remove };
+export default { list, getById, create, update, remove, normalizeEmail };

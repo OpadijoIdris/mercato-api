@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import ResponseService from '../util/response.js';
+import authRoutes from './auth.js';
 import productRoutes from './product.js';
 import userRoutes from './user.js';
 
@@ -11,6 +12,7 @@ const health = (_req: Request, res: Response): Response =>
 router.get('/', health);
 router.get('/health', health);
 
+router.use('/auth', authRoutes);
 router.use('/products', productRoutes);
 router.use('/users', userRoutes);
 
