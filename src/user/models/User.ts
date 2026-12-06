@@ -8,4 +8,10 @@ export type User = Omit<UserRow, 'password'>;
 export type UserCredentials = Pick<UserRow, 'id' | 'password' | 'status'>;
 
 // Input shapes are inferred from their Zod schemas (the single source of truth).
-export type { CreateUserInput, ListUsersQuery, UpdateUserInput } from '../schemas/UserSchema.js';
+export type {
+  CreateUserInput,
+  ListCustomersQuery,
+  UpdateCustomerInput,
+  ListUsersQuery,
+  UpdateUserInput,
+} from '../schemas/UserSchema.js';
