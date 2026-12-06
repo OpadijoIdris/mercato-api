@@ -2,7 +2,7 @@ import { z } from 'zod';
 import config from '../config/env.js';
 import { loginSchema, refreshSchema, registerSchema } from '../auth/schemas/AuthSchema.js';
 import { createProductSchema } from '../product/schemas/ProductSchema.js';
-import { createUserSchema, updateUserSchema } from '../user/schemas/UserSchema.js';
+import { updateCustomerSchema } from '../user/schemas/UserSchema.js';
 
 // Request bodies are generated from the same Zod schemas the controllers validate with, so the
 // docs can't drift from the real rules. `io: 'input'` describes what clients send.
@@ -49,6 +49,11 @@ const jsonResponse = (description: string, name: string) => ({
     'application/json': { schema: envelope({ $ref: `#/components/schemas/${name}` }) },
   },
 });
+
+const staffErrors = {
+  '401': { description: 'Authentication required' },
+  '403': { description: 'Staff only' },
+};
 
 const tokenPairProperties = {
   accessToken: { type: 'string', description: 'JWT. Send as `Authorization: Bearer <token>`' },
@@ -164,7 +169,8 @@ const openapi = {
       },
       post: {
         tags: ['Products'],
-        summary: 'Create a product',
+        summary: 'Create a product (staff)',
+        security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
           content: {
@@ -179,6 +185,7 @@ const openapi = {
             },
           },
           '400': { description: 'Validation failed or malformed JSON body' },
+          ...staffErrors,
         },
       },
     },
@@ -200,13 +207,13 @@ const openapi = {
         },
       },
     },
-    '/users': {
+    '/admin/customers': {
       get: {
-        tags: ['Users'],
-        summary: 'List users (paginated, newest first)',
+        tags: ['Admin: customers'],
+        summary: 'List customers (paginated, newest first)',
+        security: [{ bearerAuth: [] }],
         parameters: [
           ...pageParams,
-          { name: 'role', in: 'query', schema: { $ref: '#/components/schemas/Role' } },
           {
             name: 'search',
             in: 'query',
@@ -216,81 +223,41 @@ const openapi = {
         ],
         responses: {
           '200': {
-            description: 'Users',
+            description: 'Customers',
             content: {
-              'application/json': {
-                schema: envelope(paginated('#/components/schemas/User')),
-              },
+              'application/json': { schema: envelope(paginated('#/components/schemas/User')) },
             },
           },
           '400': { description: 'Invalid query parameters' },
-        },
-      },
-      post: {
-        tags: ['Users'],
-        summary: 'Create a user',
-        requestBody: {
-          required: true,
-          content: {
-            'application/json': { schema: { $ref: '#/components/schemas/CreateUserInput' } },
-          },
-        },
-        responses: {
-          '201': {
-            description: 'User created',
-            content: {
-              'application/json': { schema: envelope({ $ref: '#/components/schemas/User' }) },
-            },
-          },
-          '400': { description: 'Validation failed' },
-          '409': { description: 'Email already in use' },
+          ...staffErrors,
         },
       },
     },
-    '/users/{id}': {
+    '/admin/customers/{id}': {
       parameters: [
         { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
       ],
       get: {
-        tags: ['Users'],
-        summary: 'Get a user by id',
+        tags: ['Admin: customers'],
+        summary: 'Get a customer',
+        security: [{ bearerAuth: [] }],
         responses: {
-          '200': {
-            description: 'User',
-            content: {
-              'application/json': { schema: envelope({ $ref: '#/components/schemas/User' }) },
-            },
-          },
-          '404': { description: 'User not found' },
+          '200': jsonResponse('Customer', 'User'),
+          ...staffErrors,
+          '404': { description: 'Customer not found' },
         },
       },
       patch: {
-        tags: ['Users'],
-        summary: 'Update a user',
-        requestBody: {
-          required: true,
-          content: {
-            'application/json': { schema: { $ref: '#/components/schemas/UpdateUserInput' } },
-          },
-        },
+        tags: ['Admin: customers'],
+        summary: 'Update a customer',
+        security: [{ bearerAuth: [] }],
+        requestBody: jsonBody('UpdateCustomerInput'),
         responses: {
-          '200': {
-            description: 'User updated',
-            content: {
-              'application/json': { schema: envelope({ $ref: '#/components/schemas/User' }) },
-            },
-          },
+          '200': jsonResponse('Customer updated', 'User'),
           '400': { description: 'Validation failed' },
-          '404': { description: 'User not found' },
+          ...staffErrors,
+          '404': { description: 'Customer not found' },
           '409': { description: 'Email already in use' },
-        },
-      },
-      delete: {
-        tags: ['Users'],
-        summary: 'Delete a user',
-        responses: {
-          '200': { description: 'User deleted' },
-          '404': { description: 'User not found' },
         },
       },
     },
@@ -334,8 +301,7 @@ const openapi = {
           totalPages: { type: 'integer' },
         },
       },
-      CreateUserInput: requestSchema(createUserSchema),
-      UpdateUserInput: requestSchema(updateUserSchema),
+      UpdateCustomerInput: requestSchema(updateCustomerSchema),
       Product: {
         type: 'object',
         properties: {
