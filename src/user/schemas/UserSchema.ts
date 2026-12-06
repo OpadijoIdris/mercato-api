@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { pageQueryShape } from '../../util/pagination.js';
 import { optionalText } from '../../util/validate.js';
-import { ASSIGNABLE_ROLES, Role } from '../constants/Roles.js';
 
 // Each schema is the single source of truth for its shape: the TypeScript type is inferred from
 // it, so validation and types can't drift apart.
@@ -28,6 +27,7 @@ const phone = optionalText(
     .meta({ example: '+2348012345678' }),
 );
 
+// No `role` in any of these: a request body can never choose one.
 export const createUserSchema = z.object({
   email,
   // bcrypt only uses the first 72 BYTES, so longer passwords would be silently truncated. One
@@ -40,26 +40,8 @@ export const createUserSchema = z.object({
   firstName: name,
   lastName: name,
   phone,
-  role: z.enum(ASSIGNABLE_ROLES).optional(),
 });
 export type CreateUserInput = z.infer<typeof createUserSchema>;
-
-export const updateUserSchema = z
-  .object({ email, firstName: name, lastName: name, phone, role: z.enum(ASSIGNABLE_ROLES) })
-  .partial()
-  .refine((values) => Object.values(values).some((v) => v !== undefined), {
-    message: 'Provide at least one field to update',
-  })
-  .meta({ minProperties: 1 });
-export type UpdateUserInput = z.infer<typeof updateUserSchema>;
-
-export const listUsersQuerySchema = z.object({
-  ...pageQueryShape,
-  role: z.enum(Role).optional(),
-  // Case-insensitive match against email, first name and last name.
-  search: optionalText(z.string().trim().max(100)),
-});
-export type ListUsersQuery = z.infer<typeof listUsersQuerySchema>;
 
 export const updateCustomerSchema = z
   .object({ email, firstName: name, lastName: name, phone })
