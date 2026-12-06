@@ -26,10 +26,13 @@
       "name": "Local",
       "data": {
         "base_url": "http://localhost:3000",
-        "user_id": "{% response 'body', 'req_users_create', 'b64::JC5kYXRhLmlk::46b', 'never', 60 %}",
         "product_id": "{% response 'body', 'req_products_create', 'b64::JC5kYXRhLmlk::46b', 'never', 60 %}",
         "access_token": "{% response 'body', 'req_auth_login', 'b64::JC5kYXRhLmFjY2Vzc1Rva2Vu::46b', 'never', 60 %}",
-        "refresh_token": "{% response 'body', 'req_auth_login', 'b64::JC5kYXRhLnJlZnJlc2hUb2tlbg==::46b', 'never', 60 %}"
+        "refresh_token": "{% response 'body', 'req_auth_login', 'b64::JC5kYXRhLnJlZnJlc2hUb2tlbg==::46b', 'never', 60 %}",
+        "staff_token": "{% response 'body', 'req_admin_login', 'b64::JC5kYXRhLmFjY2Vzc1Rva2Vu::46b', 'never', 60 %}",
+        "customer_id": "{% response 'body', 'req_auth_register', 'b64::JC5kYXRhLnVzZXIuaWQ=::46b', 'never', 60 %}",
+        "super_admin_email": "",
+        "super_admin_password": ""
       }
     },
     {
@@ -52,207 +55,6 @@
       "metaSortKey": 0
     },
     {
-      "_id": "fld_users",
-      "_type": "request_group",
-      "parentId": "wrk_ecommerce",
-      "name": "Users",
-      "metaSortKey": 1
-    },
-    {
-      "_id": "req_users_create",
-      "_type": "request",
-      "parentId": "fld_users",
-      "name": "Create user",
-      "description": "Run this first: Get / Update / Delete user use the id it returns.",
-      "method": "POST",
-      "url": "{{ _.base_url }}/users",
-      "headers": [
-        {
-          "name": "Content-Type",
-          "value": "application/json"
-        }
-      ],
-      "parameters": [],
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"email\": \"jane.doe@example.com\",\n  \"password\": \"supersecret\",\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Doe\",\n  \"phone\": \"+2348012345678\"\n}"
-      },
-      "metaSortKey": 0
-    },
-    {
-      "_id": "req_users_create_admin",
-      "_type": "request",
-      "parentId": "fld_users",
-      "name": "Create admin user",
-      "method": "POST",
-      "url": "{{ _.base_url }}/users",
-      "headers": [
-        {
-          "name": "Content-Type",
-          "value": "application/json"
-        }
-      ],
-      "parameters": [],
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"supersecret\",\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Admin\",\n  \"role\": \"ADMIN\"\n}"
-      },
-      "metaSortKey": 1
-    },
-    {
-      "_id": "req_users_list",
-      "_type": "request",
-      "parentId": "fld_users",
-      "name": "List users",
-      "description": "Tick `role` or `search` in the Params tab to filter.",
-      "method": "GET",
-      "url": "{{ _.base_url }}/users",
-      "headers": [],
-      "parameters": [
-        {
-          "name": "page",
-          "value": "1"
-        },
-        {
-          "name": "limit",
-          "value": "20"
-        },
-        {
-          "name": "role",
-          "value": "ADMIN",
-          "disabled": true
-        },
-        {
-          "name": "search",
-          "value": "jane",
-          "disabled": true
-        }
-      ],
-      "body": {},
-      "metaSortKey": 2
-    },
-    {
-      "_id": "req_users_get",
-      "_type": "request",
-      "parentId": "fld_users",
-      "name": "Get user",
-      "method": "GET",
-      "url": "{{ _.base_url }}/users/{{ _.user_id }}",
-      "headers": [],
-      "parameters": [],
-      "body": {},
-      "metaSortKey": 3
-    },
-    {
-      "_id": "req_users_update",
-      "_type": "request",
-      "parentId": "fld_users",
-      "name": "Update user",
-      "method": "PATCH",
-      "url": "{{ _.base_url }}/users/{{ _.user_id }}",
-      "headers": [
-        {
-          "name": "Content-Type",
-          "value": "application/json"
-        }
-      ],
-      "parameters": [],
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"lastName\": \"Smith\",\n  \"phone\": \"+2348098765432\"\n}"
-      },
-      "metaSortKey": 4
-    },
-    {
-      "_id": "req_users_delete",
-      "_type": "request",
-      "parentId": "fld_users",
-      "name": "Delete user",
-      "method": "DELETE",
-      "url": "{{ _.base_url }}/users/{{ _.user_id }}",
-      "headers": [],
-      "parameters": [],
-      "body": {},
-      "metaSortKey": 5
-    },
-    {
-      "_id": "fld_users_errors",
-      "_type": "request_group",
-      "parentId": "fld_users",
-      "name": "Error cases",
-      "metaSortKey": 6
-    },
-    {
-      "_id": "req_users_err_duplicate",
-      "_type": "request",
-      "parentId": "fld_users_errors",
-      "name": "409 - duplicate email (different case)",
-      "description": "Run after Create user.",
-      "method": "POST",
-      "url": "{{ _.base_url }}/users",
-      "headers": [
-        {
-          "name": "Content-Type",
-          "value": "application/json"
-        }
-      ],
-      "parameters": [],
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"email\": \"JANE.DOE@example.com\",\n  \"password\": \"supersecret\",\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Again\"\n}"
-      },
-      "metaSortKey": 0
-    },
-    {
-      "_id": "req_users_err_invalid",
-      "_type": "request",
-      "parentId": "fld_users_errors",
-      "name": "400 - invalid payload",
-      "method": "POST",
-      "url": "{{ _.base_url }}/users",
-      "headers": [
-        {
-          "name": "Content-Type",
-          "value": "application/json"
-        }
-      ],
-      "parameters": [],
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"email\": \"not-an-email\",\n  \"password\": \"short\"\n}"
-      },
-      "metaSortKey": 1
-    },
-    {
-      "_id": "req_users_err_query",
-      "_type": "request",
-      "parentId": "fld_users_errors",
-      "name": "400 - limit over 100",
-      "method": "GET",
-      "url": "{{ _.base_url }}/users",
-      "headers": [],
-      "parameters": [
-        {
-          "name": "limit",
-          "value": "500"
-        }
-      ],
-      "body": {},
-      "metaSortKey": 2
-    },
-    {
-      "_id": "req_users_err_missing",
-      "_type": "request",
-      "parentId": "fld_users_errors",
-      "name": "404 - unknown user",
-      "method": "GET",
-      "url": "{{ _.base_url }}/users/00000000-0000-0000-0000-000000000000",
-      "headers": [],
-      "parameters": [],
-      "body": {},
-      "metaSortKey": 3
-    },
-    {
       "_id": "fld_products",
       "_type": "request_group",
       "parentId": "wrk_ecommerce",
@@ -271,6 +73,10 @@
         {
           "name": "Content-Type",
           "value": "application/json"
+        },
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.staff_token }}"
         }
       ],
       "parameters": [],
@@ -424,6 +230,135 @@
         "text": "{\n  \"refreshToken\": \"{{ _.refresh_token }}\"\n}"
       },
       "metaSortKey": 4
+    },
+    {
+      "_id": "fld_admin",
+      "_type": "request_group",
+      "parentId": "wrk_ecommerce",
+      "name": "Admin",
+      "metaSortKey": 1,
+      "description": "Run `npm run seed`, put the super admin email and password in the Local environment, then Staff login."
+    },
+    {
+      "_id": "req_admin_login",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Staff login",
+      "method": "POST",
+      "url": "{{ _.base_url }}/auth/login",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.super_admin_email }}\",\n  \"password\": \"{{ _.super_admin_password }}\"\n}"
+      },
+      "metaSortKey": 0
+    },
+    {
+      "_id": "req_admin_customers_list",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "List customers",
+      "method": "GET",
+      "url": "{{ _.base_url }}/admin/customers",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.staff_token }}"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "page",
+          "value": "1"
+        },
+        {
+          "name": "limit",
+          "value": "20"
+        },
+        {
+          "name": "search",
+          "value": "cora",
+          "disabled": true
+        }
+      ],
+      "body": {},
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_admin_customers_get",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Get customer",
+      "method": "GET",
+      "url": "{{ _.base_url }}/admin/customers/{{ _.customer_id }}",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.staff_token }}"
+        }
+      ],
+      "parameters": [],
+      "body": {},
+      "metaSortKey": 2
+    },
+    {
+      "_id": "req_admin_customers_update",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "Update customer",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/admin/customers/{{ _.customer_id }}",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.staff_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"lastName\": \"Smith\"\n}"
+      },
+      "metaSortKey": 3
+    },
+    {
+      "_id": "req_admin_anon",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "401 - no token",
+      "method": "GET",
+      "url": "{{ _.base_url }}/admin/customers",
+      "headers": [],
+      "parameters": [],
+      "body": {},
+      "metaSortKey": 4
+    },
+    {
+      "_id": "req_admin_forbidden",
+      "_type": "request",
+      "parentId": "fld_admin",
+      "name": "403 - customer token",
+      "method": "GET",
+      "url": "{{ _.base_url }}/admin/customers",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.access_token }}"
+        }
+      ],
+      "parameters": [],
+      "body": {},
+      "metaSortKey": 5
     }
   ]
 }
