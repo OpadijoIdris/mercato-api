@@ -1,5 +1,6 @@
 import prisma from '../../database/prisma.js';
 import { withForeignKeyGuard, withUniqueGuard } from '../../database/errors.js';
+import type { Tx } from '../../database/transaction.js';
 import { Role } from '../../user/constants/Roles.js';
 import { UserStatus } from '../../user/constants/UserStatus.js';
 import type { Admin, NewAdmin } from '../models/Admin.js';
@@ -33,4 +34,20 @@ async function create(values: NewAdmin): Promise<Admin> {
   return toAdmin(row);
 }
 
-export default { create };
+// Only ADMIN rows: a customer's or the super admin's id finds nothing.
+async function findById(id: string, tx: Tx = prisma): Promise<Admin | null> {
+  const row = await tx.user.findFirst({ where: { id, role: Role.ADMIN }, include: withJobs });
+  return row ? toAdmin(row) : null;
+}
+
+// Swaps the admin's whole job set. Run inside withUserLock so concurrent replaces happen one at a
+// time. Throws ForeignKeyConstraintError when a job id doesn't exist (or was just deleted).
+async function replaceJobs(id: string, jobIds: string[], tx: Tx): Promise<number> {
+  await tx.userJob.deleteMany({ where: { userId: id } });
+  await withForeignKeyGuard(() =>
+    tx.userJob.createMany({ data: jobIds.map((jobId) => ({ userId: id, jobId })) }),
+  );
+  return tx.userJob.count({ where: { userId: id } });
+}
+
+export default { create, findById, replaceJobs };

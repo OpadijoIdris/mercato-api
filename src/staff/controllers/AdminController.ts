@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import ResponseService from '../../util/response.js';
 import { validate } from '../../util/validate.js';
-import { createAdminSchema } from '../schemas/AdminSchema.js';
+import { createAdminSchema, replaceAdminJobsSchema } from '../schemas/AdminSchema.js';
 import AdminService from '../services/AdminService.js';
 
 async function create(req: Request, res: Response): Promise<void> {
@@ -15,4 +15,10 @@ async function create(req: Request, res: Response): Promise<void> {
   );
 }
 
-export default { create };
+async function replaceJobs(req: Request<{ id: string }>, res: Response): Promise<void> {
+  const { jobIds } = validate(replaceAdminJobsSchema, req.body ?? {});
+  const admin = await AdminService.replaceJobs(req.params.id, jobIds);
+  ResponseService.json(res, 200, 'Admin jobs updated', admin);
+}
+
+export default { create, replaceJobs };
