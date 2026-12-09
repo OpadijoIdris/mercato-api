@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import AuthController from '../auth/controllers/AuthController.js';
 import { authenticate } from '../middleware/auth.js';
-import { loginLimiter, registerLimiter } from '../middleware/rateLimit.js';
+import { activateLimiter, loginLimiter, registerLimiter } from '../middleware/rateLimit.js';
 
 const router = Router();
 
@@ -13,6 +13,7 @@ router.use((_req, res, next) => {
 
 router.post('/register', registerLimiter, AuthController.register);
 router.post('/login', loginLimiter, AuthController.login);
+router.post('/admin/activate', activateLimiter, AuthController.activate);
 router.post('/refresh', AuthController.refresh);
 router.post('/logout', AuthController.logout);
 router.get('/me', authenticate, AuthController.me);

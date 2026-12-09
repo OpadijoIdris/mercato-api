@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { activateSchema } from '../src/auth/schemas/AuthSchema.js';
 import openapi from '../src/docs/openapi.js';
 import { createProductSchema } from '../src/product/schemas/ProductSchema.js';
 import { createAdminSchema } from '../src/staff/schemas/AdminSchema.js';
@@ -125,5 +126,21 @@ describe('createAdminSchema', () => {
     [['not-a-uuid'], 'a malformed id'],
   ])('rejects %#: %s', (jobIds) => {
     expect(() => validate(createAdminSchema, admin(jobIds as string[]))).toThrow('jobIds');
+  });
+});
+
+describe('activateSchema', () => {
+  const body = { email: 'a@b.co', secretKey: ' K7QF-2M9X-PL4T-8WZD ', password: 'long-enough' };
+
+  it('trims the key and keeps the password as sent', () => {
+    expect(validate(activateSchema, body)).toEqual({ ...body, secretKey: 'K7QF-2M9X-PL4T-8WZD' });
+  });
+
+  it.each([
+    [{ secretKey: '' }, 'secretKey:'],
+    [{ password: 'short' }, 'password:'],
+    [{ email: 'nope' }, 'email:'],
+  ])('rejects %j', (overrides, message) => {
+    expect(() => validate(activateSchema, { ...body, ...overrides })).toThrow(message);
   });
 });

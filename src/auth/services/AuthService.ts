@@ -1,10 +1,20 @@
 import { randomUUID } from 'node:crypto';
+import { withUserLock } from '../../database/transaction.js';
+import { Role } from '../../user/constants/Roles.js';
 import { UserStatus } from '../../user/constants/UserStatus.js';
 import UserRepository from '../../user/repository/UserRepository.js';
 import UserService from '../../user/services/UserService.js';
 import AppError from '../../util/AppError.js';
 import passwordUtil from '../../util/password.js';
-import type { AuthResult, ClientInfo, LoginInput, RegisterInput } from '../models/Auth.js';
+import secretKey from '../../util/secretKey.js';
+import type {
+  ActivateInput,
+  AuthResult,
+  ClientInfo,
+  LoginInput,
+  RegisterInput,
+} from '../models/Auth.js';
+import ActivationKeyRepository from '../repository/ActivationKeyRepository.js';
 import TokenService from './TokenService.js';
 
 // Compared against when there is no real hash, so "unknown email" takes as long as "wrong
@@ -32,9 +42,40 @@ async function login(input: LoginInput, client: ClientInfo): Promise<AuthResult>
   return TokenService.startSession(account.id, client);
 }
 
+// One answer for every failure (unknown email, wrong, used or expired key, account not pending),
+// so the endpoint can't be used to learn which emails belong to admins.
+const invalidKey = (): AppError => new AppError(401, 'Invalid or expired activation key');
+
+// An admin's first sign-in: the one-time key proves who they are, and they choose a password.
+async function activate(input: ActivateInput, client: ClientInfo): Promise<AuthResult> {
+  const key = await ActivationKeyRepository.findByHash(secretKey.hash(input.secretKey));
+  if (!key || key.usedAt || key.expiresAt <= new Date()) throw invalidKey();
+
+  // Hashed before taking the lock: bcrypt is slow, and the lock blocks the user's other requests.
+  const password = await passwordUtil.hash(input.password);
+  const email = UserService.normalizeEmail(input.email);
+
+  return withUserLock(key.userId, async (tx) => {
+    // Re-read under the lock: the admin may have been deactivated or deleted meanwhile.
+    const user = await UserRepository.findById(key.userId, tx);
+    const pendingAdmin =
+      user?.email === email &&
+      user.role === Role.ADMIN &&
+      user.status === UserStatus.PENDING_ACTIVATION;
+    if (!pendingAdmin) throw invalidKey();
+    // The real guarantee against two concurrent activations with one key (the check above
+    // `withUserLock` is only a fast path).
+    if (!(await ActivationKeyRepository.consume(key.id, new Date(), tx))) throw invalidKey();
+
+    await UserRepository.activateAdmin(user.id, password, tx);
+    return TokenService.openSession(user.id, client, tx);
+  });
+}
+
 export default {
   register,
   login,
+  activate,
   refresh: TokenService.refresh,
   logout: TokenService.endSession,
 };

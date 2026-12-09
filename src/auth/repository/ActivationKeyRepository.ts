@@ -1,0 +1,18 @@
+import prisma from '../../database/prisma.js';
+import type { Tx } from '../../database/transaction.js';
+import type { ActivationKey } from '../models/Auth.js';
+
+const findByHash = (keyHash: string): Promise<ActivationKey | null> =>
+  prisma.activationKey.findUnique({ where: { keyHash } });
+
+// Atomic "use once": true only for the caller whose update marked a live key used. Two concurrent
+// activations with the same key can't both get true, because the second sees usedAt already set.
+async function consume(id: string, now: Date, tx: Tx): Promise<boolean> {
+  const { count } = await tx.activationKey.updateMany({
+    where: { id, usedAt: null, expiresAt: { gt: now } },
+    data: { usedAt: now },
+  });
+  return count === 1;
+}
+
+export default { findByHash, consume };

@@ -4,6 +4,7 @@ import type { Tx } from '../../database/transaction.js';
 import { omitUndefined } from '../../database/omitUndefined.js';
 import type { Prisma } from '../../database/generated/client.js';
 import { Role } from '../constants/Roles.js';
+import { UserStatus } from '../constants/UserStatus.js';
 import { toSkipTake } from '../../util/pagination.js';
 import type {
   CreateUserInput,
@@ -69,7 +70,17 @@ const updateCustomer = (id: string, values: UpdateCustomerInput): Promise<User> 
     prisma.user.update({ where: { id, role: Role.CUSTOMER }, data: omitUndefined(values) }),
   );
 
+// An admin's first password, set with their activation key. The filter keeps it to pending admins
+// even if a caller skips its own check.
+async function activateAdmin(id: string, password: string, tx: Tx): Promise<void> {
+  await tx.user.update({
+    where: { id, role: Role.ADMIN, status: UserStatus.PENDING_ACTIVATION },
+    data: { password, status: UserStatus.ACTIVE },
+  });
+}
+
 export default {
+  activateAdmin,
   findById,
   findCustomer,
   findSuperAdmin,

@@ -28,3 +28,11 @@ export const registerLimiter = limiter({
   windowMs: 60 * MINUTE_MS,
   limit: config.registerRateLimit,
 });
+
+// Slows guessing of activation keys. Its own counter, with the login limit; a successful
+// activation doesn't count.
+export const activateLimiter = limiter({
+  windowMs: 15 * MINUTE_MS,
+  limit: config.loginRateLimit,
+  skipSuccessfulRequests: true,
+});
