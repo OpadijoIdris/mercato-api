@@ -1,9 +1,9 @@
 import prisma from '../../database/prisma.js';
 import type { Prisma } from '../../database/generated/client.js';
-import { withUniqueGuard } from '../../database/errors.js';
+import { withForeignKeyGuard, withUniqueGuard } from '../../database/errors.js';
 import { omitUndefined } from '../../database/omitUndefined.js';
 import { toSkipTake } from '../../util/pagination.js';
-import type { CreateJobInput, JobRow, ListJobsQuery } from '../models/Job.js';
+import type { CreateJobInput, JobRow, ListJobsQuery, UpdateJobInput } from '../models/Job.js';
 
 function buildWhere(filter: Pick<ListJobsQuery, 'search'>): Prisma.JobWhereInput {
   return filter.search ? { name: { contains: filter.search, mode: 'insensitive' } } : {};
@@ -23,4 +23,18 @@ async function list(query: ListJobsQuery): Promise<{ items: JobRow[]; total: num
 const create = (values: CreateJobInput): Promise<JobRow> =>
   withUniqueGuard(() => prisma.job.create({ data: omitUndefined(values) }));
 
-export default { list, create };
+const findById = (id: string): Promise<JobRow | null> => prisma.job.findUnique({ where: { id } });
+
+// Throws UniqueConstraintError when the new name is taken (in any letter case).
+const update = (id: string, values: UpdateJobInput): Promise<JobRow> =>
+  withUniqueGuard(() => prisma.job.update({ where: { id }, data: omitUndefined(values) }));
+
+// Returns how many rows were deleted (0 = no such job). Throws ForeignKeyConstraintError while an
+// admin holds the job: the database refuses the delete atomically, so an assignment made at the
+// same moment can't slip past a separate "is anyone using it?" check.
+async function remove(id: string): Promise<number> {
+  const { count } = await withForeignKeyGuard(() => prisma.job.deleteMany({ where: { id } }));
+  return count;
+}
+
+export default { list, findById, create, update, remove };
