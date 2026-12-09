@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { authenticate, requireStaff } from '../middleware/auth.js';
+import { authenticate, requireStaff, requireSuperAdmin } from '../middleware/auth.js';
+import PermissionController from '../staff/controllers/PermissionController.js';
 import CustomerController from '../user/controllers/CustomerController.js';
 
 const router = Router();
@@ -14,5 +15,8 @@ router.use((_req, res, next) => {
 router.get('/customers', CustomerController.list);
 router.get('/customers/:id', CustomerController.getOne);
 router.patch('/customers/:id', CustomerController.update);
+
+// Super admin only.
+router.get('/permissions', requireSuperAdmin, PermissionController.list);
 
 export default router;

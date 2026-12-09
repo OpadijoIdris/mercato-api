@@ -36,9 +36,41 @@ model User {
   updatedAt   DateTime   @updatedAt
 
   refreshTokens RefreshToken[]
+  jobs          UserJob[]
 
   @@index([createdAt])
   @@map("users")
+}
+
+// A named bundle of permissions, created by the super admin (e.g. "Customer Support").
+model Job {
+  id          String   @id @default(uuid())
+  // Unique case-insensitively through the `jobs_name_lower_key` expression index (see its
+  // migration), which Prisma's schema can't express.
+  name        String
+  description String?
+  // Values from the code catalogue (src/auth/constants/Permissions.ts), validated on write.
+  permissions String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  admins UserJob[]
+
+  @@map("jobs")
+}
+
+// Links an admin to a job. Deleting a job someone holds is refused (Restrict), so an admin can
+// never be left with zero jobs; deleting the admin removes their links (Cascade).
+model UserJob {
+  userId     String
+  jobId      String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job        Job      @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  assignedAt DateTime @default(now())
+
+  @@id([userId, jobId])
+  @@index([jobId])
+  @@map("user_jobs")
 }
 
 model RefreshToken {
