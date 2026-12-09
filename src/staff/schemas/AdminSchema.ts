@@ -1,0 +1,23 @@
+import { z } from 'zod';
+import { email, name } from '../../user/schemas/UserSchema.js';
+
+export const MIN_JOBS = 1;
+export const MAX_JOBS = 5;
+
+// Every admin holds 1-5 jobs. Duplicates are rejected rather than dropped: sending the same job
+// twice is almost certainly a client bug.
+export const jobIds = z
+  .array(z.uuid())
+  .min(MIN_JOBS)
+  .max(MAX_JOBS)
+  .refine((ids) => new Set(ids).size === ids.length, 'must not contain duplicates')
+  .meta({ example: ['3f1c2a9e-8b4d-4c1e-9f0a-2b7d6e5c4a31'] });
+
+// No password: the admin sets it with the one-time secret key returned on creation.
+export const createAdminSchema = z.object({
+  firstName: name,
+  lastName: name,
+  email,
+  jobIds,
+});
+export type CreateAdminInput = z.infer<typeof createAdminSchema>;

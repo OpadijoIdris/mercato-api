@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate, requireStaff, requireSuperAdmin } from '../middleware/auth.js';
+import AdminController from '../staff/controllers/AdminController.js';
 import JobController from '../staff/controllers/JobController.js';
 import PermissionController from '../staff/controllers/PermissionController.js';
 import CustomerController from '../user/controllers/CustomerController.js';
@@ -24,5 +25,6 @@ router.post('/jobs', requireSuperAdmin, JobController.create);
 router.get('/jobs/:id', requireSuperAdmin, JobController.getOne);
 router.patch('/jobs/:id', requireSuperAdmin, JobController.update);
 router.delete('/jobs/:id', requireSuperAdmin, JobController.remove);
+router.post('/admins', requireSuperAdmin, AdminController.create);
 
 export default router;
