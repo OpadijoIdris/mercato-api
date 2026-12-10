@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import openapi from '../src/docs/openapi.js';
 import { createProductSchema } from '../src/product/schemas/ProductSchema.js';
+import { createAdminSchema } from '../src/staff/schemas/AdminSchema.js';
 import { updateJobSchema } from '../src/staff/schemas/JobSchema.js';
 import { createUserSchema, updateCustomerSchema } from '../src/user/schemas/UserSchema.js';
 import { validate } from '../src/util/validate.js';
@@ -104,5 +105,25 @@ describe('updateJobSchema', () => {
     [{ name: 'X' }, 'name:'],
   ])('rejects %j', (body, message) => {
     expect(() => validate(updateJobSchema, body)).toThrow(message);
+  });
+});
+
+describe('createAdminSchema', () => {
+  const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+  const admin = (jobIds: string[]) => ({ firstName: 'A', lastName: 'B', email: 'a@b.co', jobIds });
+
+  it('accepts 1 to 5 distinct jobs and never a password or role', () => {
+    const value = validate(createAdminSchema, { ...admin([id(1)]), password: 'x', role: 'X' });
+    expect(value).toEqual(admin([id(1)]));
+    expect(() => validate(createAdminSchema, admin([1, 2, 3, 4, 5].map(id)))).not.toThrow();
+  });
+
+  it.each([
+    [[], 'no jobs'],
+    [[1, 2, 3, 4, 5, 6].map(id), 'six jobs'],
+    [[id(1), id(1)], 'a duplicate'],
+    [['not-a-uuid'], 'a malformed id'],
+  ])('rejects %#: %s', (jobIds) => {
+    expect(() => validate(createAdminSchema, admin(jobIds as string[]))).toThrow('jobIds');
   });
 });

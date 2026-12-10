@@ -6,12 +6,12 @@ import { optionalText } from '../../util/validate.js';
 // it, so validation and types can't drift apart.
 
 // Trimmed before the email check; the meta keeps `format: email` in the generated API docs.
-const email = z
+export const email = z
   .string()
   .trim()
   .meta({ format: 'email', maxLength: 254, example: 'jane.doe@example.com' })
   .pipe(z.email().max(254));
-const name = z
+export const name = z
   .string()
   .trim()
   .min(1)
