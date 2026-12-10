@@ -32,7 +32,12 @@
         "staff_token": "{% response 'body', 'req_admin_login', 'b64::JC5kYXRhLmFjY2Vzc1Rva2Vu::46b', 'never', 60 %}",
         "customer_id": "{% response 'body', 'req_auth_register', 'b64::JC5kYXRhLnVzZXIuaWQ=::46b', 'never', 60 %}",
         "super_admin_email": "",
-        "super_admin_password": ""
+        "super_admin_password": "",
+        "job_id": "{% response 'body', 'req_jobs_create', 'b64::JC5kYXRhLmlk::46b', 'never', 60 %}",
+        "admin_id": "{% response 'body', 'req_admins_create', 'b64::JC5kYXRhLmFkbWluLmlk::46b', 'never', 60 %}",
+        "secret_key": "{% response 'body', 'req_admins_create', 'b64::JC5kYXRhLnNlY3JldEtleQ==::46b', 'never', 60 %}",
+        "admin_email": "ada.admin@example.com",
+        "admin_token": "{% response 'body', 'req_auth_activate', 'b64::JC5kYXRhLmFjY2Vzc1Rva2Vu::46b', 'never', 60 %}"
       }
     },
     {
@@ -232,6 +237,27 @@
       "metaSortKey": 4
     },
     {
+      "_id": "req_auth_activate",
+      "_type": "request",
+      "parentId": "fld_auth",
+      "name": "Activate admin",
+      "method": "POST",
+      "url": "{{ _.base_url }}/auth/admin/activate",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.admin_email }}\",\n  \"secretKey\": \"{{ _.secret_key }}\",\n  \"password\": \"choose-a-password\"\n}"
+      },
+      "metaSortKey": 6,
+      "description": "Run \"Create admin\" in Admin: super admin first: it supplies the secret key."
+    },
+    {
       "_id": "fld_admin",
       "_type": "request_group",
       "parentId": "wrk_ecommerce",
@@ -243,7 +269,7 @@
       "_id": "req_admin_login",
       "_type": "request",
       "parentId": "fld_admin",
-      "name": "Staff login",
+      "name": "Staff login (super admin)",
       "method": "POST",
       "url": "{{ _.base_url }}/auth/login",
       "headers": [
@@ -359,6 +385,367 @@
       "parameters": [],
       "body": {},
       "metaSortKey": 5
+    },
+    {
+      "_id": "fld_super_admin",
+      "_type": "request_group",
+      "parentId": "wrk_ecommerce",
+      "name": "Admin: super admin",
+      "description": "Run \"Staff login\" (Admin folder) with the super admin first. Suggested order: create job, create admin, Auth > Activate admin, admin uses their permission, then the rest."
+    },
+    {
+      "_id": "req_permissions_list",
+      "_type": "request",
+      "parentId": "fld_super_admin",
+      "name": "List permissions",
+      "method": "GET",
+      "url": "{{ _.base_url }}/admin/permissions",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.staff_token }}"
+        }
+      ],
+      "parameters": [],
+      "body": {},
+      "metaSortKey": 0
+    },
+    {
+      "_id": "req_jobs_create",
+      "_type": "request",
+      "parentId": "fld_super_admin",
+      "name": "Create job",
+      "method": "POST",
+      "url": "{{ _.base_url }}/admin/jobs",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.staff_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Customer Support\",\n  \"description\": \"Answers customer questions\",\n  \"permissions\": [\n    \"customers:read\",\n    \"customers:write\"\n  ]\n}"
+      },
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_jobs_list",
+      "_type": "request",
+      "parentId": "fld_super_admin",
+      "name": "List jobs",
+      "method": "GET",
+      "url": "{{ _.base_url }}/admin/jobs",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.staff_token }}"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "page",
+          "value": "1"
+        },
+        {
+          "name": "limit",
+          "value": "20"
+        },
+        {
+          "name": "search",
+          "value": "support",
+          "disabled": true
+        }
+      ],
+      "body": {},
+      "metaSortKey": 2
+    },
+    {
+      "_id": "req_jobs_get",
+      "_type": "request",
+      "parentId": "fld_super_admin",
+      "name": "Get job",
+      "method": "GET",
+      "url": "{{ _.base_url }}/admin/jobs/{{ _.job_id }}",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.staff_token }}"
+        }
+      ],
+      "parameters": [],
+      "body": {},
+      "metaSortKey": 3
+    },
+    {
+      "_id": "req_jobs_update",
+      "_type": "request",
+      "parentId": "fld_super_admin",
+      "name": "Update job",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/admin/jobs/{{ _.job_id }}",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.staff_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"description\": null\n}"
+      },
+      "metaSortKey": 4
+    },
+    {
+      "_id": "req_admins_create",
+      "_type": "request",
+      "parentId": "fld_super_admin",
+      "name": "Create admin",
+      "method": "POST",
+      "url": "{{ _.base_url }}/admin/admins",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.staff_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"firstName\": \"Ada\",\n  \"lastName\": \"Admin\",\n  \"email\": \"{{ _.admin_email }}\",\n  \"jobIds\": [\n    \"{{ _.job_id }}\"\n  ]\n}"
+      },
+      "metaSortKey": 5,
+      "description": "Returns the one-time secretKey. Then run Auth > Activate admin."
+    },
+    {
+      "_id": "req_admins_list",
+      "_type": "request",
+      "parentId": "fld_super_admin",
+      "name": "List admins",
+      "method": "GET",
+      "url": "{{ _.base_url }}/admin/admins",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.staff_token }}"
+        }
+      ],
+      "parameters": [
+        {
+          "name": "page",
+          "value": "1"
+        },
+        {
+          "name": "limit",
+          "value": "20"
+        },
+        {
+          "name": "status",
+          "value": "ACTIVE",
+          "disabled": true
+        },
+        {
+          "name": "search",
+          "value": "ada",
+          "disabled": true
+        }
+      ],
+      "body": {},
+      "metaSortKey": 6
+    },
+    {
+      "_id": "req_admins_get",
+      "_type": "request",
+      "parentId": "fld_super_admin",
+      "name": "Get admin",
+      "method": "GET",
+      "url": "{{ _.base_url }}/admin/admins/{{ _.admin_id }}",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.staff_token }}"
+        }
+      ],
+      "parameters": [],
+      "body": {},
+      "metaSortKey": 7
+    },
+    {
+      "_id": "req_admin_uses_permission",
+      "_type": "request",
+      "parentId": "fld_super_admin",
+      "name": "Admin lists customers (customers:read)",
+      "method": "GET",
+      "url": "{{ _.base_url }}/admin/customers",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.admin_token }}"
+        }
+      ],
+      "parameters": [],
+      "body": {},
+      "metaSortKey": 8,
+      "description": "With the activated admin's token: 200 with customers:read, 403 without it."
+    },
+    {
+      "_id": "req_admin_forbidden_super",
+      "_type": "request",
+      "parentId": "fld_super_admin",
+      "name": "403 - admin calls a super admin route",
+      "method": "GET",
+      "url": "{{ _.base_url }}/admin/jobs",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.admin_token }}"
+        }
+      ],
+      "parameters": [],
+      "body": {},
+      "metaSortKey": 9
+    },
+    {
+      "_id": "req_admins_jobs",
+      "_type": "request",
+      "parentId": "fld_super_admin",
+      "name": "Replace admin jobs",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/admin/admins/{{ _.admin_id }}/jobs",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.staff_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"jobIds\": [\n    \"{{ _.job_id }}\"\n  ]\n}"
+      },
+      "metaSortKey": 10
+    },
+    {
+      "_id": "req_jobs_delete_in_use",
+      "_type": "request",
+      "parentId": "fld_super_admin",
+      "name": "409 - delete a job an admin holds",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/admin/jobs/{{ _.job_id }}",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.staff_token }}"
+        }
+      ],
+      "parameters": [],
+      "body": {},
+      "metaSortKey": 11
+    },
+    {
+      "_id": "req_admins_deactivate",
+      "_type": "request",
+      "parentId": "fld_super_admin",
+      "name": "Deactivate admin",
+      "method": "POST",
+      "url": "{{ _.base_url }}/admin/admins/{{ _.admin_id }}/deactivate",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.staff_token }}"
+        }
+      ],
+      "parameters": [],
+      "body": {},
+      "metaSortKey": 12
+    },
+    {
+      "_id": "req_admins_reactivate",
+      "_type": "request",
+      "parentId": "fld_super_admin",
+      "name": "Reactivate admin",
+      "method": "POST",
+      "url": "{{ _.base_url }}/admin/admins/{{ _.admin_id }}/reactivate",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.staff_token }}"
+        }
+      ],
+      "parameters": [],
+      "body": {},
+      "metaSortKey": 13
+    },
+    {
+      "_id": "req_admins_reset_key",
+      "_type": "request",
+      "parentId": "fld_super_admin",
+      "name": "Reset admin key",
+      "method": "POST",
+      "url": "{{ _.base_url }}/admin/admins/{{ _.admin_id }}/reset-key",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.staff_token }}"
+        }
+      ],
+      "parameters": [],
+      "body": {},
+      "metaSortKey": 14,
+      "description": "Clears the password and ends sessions; returns a new secretKey."
+    },
+    {
+      "_id": "req_admins_delete",
+      "_type": "request",
+      "parentId": "fld_super_admin",
+      "name": "Delete admin",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/admin/admins/{{ _.admin_id }}",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.staff_token }}"
+        }
+      ],
+      "parameters": [],
+      "body": {},
+      "metaSortKey": 15
+    },
+    {
+      "_id": "req_jobs_delete",
+      "_type": "request",
+      "parentId": "fld_super_admin",
+      "name": "Delete job",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/admin/jobs/{{ _.job_id }}",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.staff_token }}"
+        }
+      ],
+      "parameters": [],
+      "body": {},
+      "metaSortKey": 16,
+      "description": "Works once no admin holds it."
     }
   ]
 }

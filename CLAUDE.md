@@ -181,34 +181,43 @@ All must pass: `typecheck`, `lint`, `format:check`, `test`, `build`.
 
 ## Where to Look When Adding Code
 
-| Need                    | Reference                                        |
-| ----------------------- | ------------------------------------------------ |
-| Existing domain to copy | `src/product/`                                   |
-| Route mounting          | `src/routes/index.ts`, `src/routes/product.ts`   |
-| DB client               | `src/database/prisma.ts`                         |
-| DB error translation    | `src/database/errors.ts`                         |
-| Response formatting     | `src/util/response.ts`                           |
-| Error class             | `src/util/AppError.ts`                           |
-| Validation helper       | `src/util/validate.ts`                           |
-| Pagination (list APIs)  | `src/util/pagination.ts`                         |
-| Logger                  | `src/util/appLogger.ts`, `src/middleware/log.ts` |
-| Config                  | `src/config/env.ts`                              |
-| OpenAPI spec            | `src/docs/openapi.ts`                            |
-| Tests to follow         | `tests/` (`helpers/db.ts` resets the test DB)    |
+| Need                    | Reference                                               |
+| ----------------------- | ------------------------------------------------------- |
+| Existing domain to copy | `src/product/`                                          |
+| Route mounting          | `src/routes/index.ts`, `src/routes/product.ts`          |
+| DB client               | `src/database/prisma.ts`                                |
+| DB error translation    | `src/database/errors.ts`                                |
+| Response formatting     | `src/util/response.ts`                                  |
+| Error class             | `src/util/AppError.ts`                                  |
+| Validation helper       | `src/util/validate.ts`                                  |
+| Pagination (list APIs)  | `src/util/pagination.ts`                                |
+| Logger                  | `src/util/appLogger.ts`, `src/middleware/log.ts`        |
+| Config                  | `src/config/env.ts`                                     |
+| OpenAPI spec            | `src/docs/openapi.ts`                                   |
+| Tests to follow         | `tests/` (`helpers/db.ts` resets the test DB)           |
+| Staff test users        | `signInAs(role, permissions)` (`tests/helpers/auth.ts`) |
 
 ## Endpoints Reference
 
 - `GET /`, `GET /health` — Health check
 - `GET /products` (paginated: `page`, `limit`, `search`), `POST /products`, `GET /products/:id`
 - `POST /auth/register|login|refresh|logout`, `GET /auth/me` (Bearer)
-- `GET /admin/customers` (paginated: `page`, `limit`, `search`), `GET|PATCH /admin/customers/:id` (staff)
+- `POST /auth/admin/activate` — admin sets their password with a one-time secret key
+- `GET /admin/customers` (paginated: `page`, `limit`, `search`), `GET|PATCH /admin/customers/:id`
+- Super admin: `GET /admin/permissions`; `/admin/jobs` (+ `/:id`); `/admin/admins` (+ `/:id`,
+  `/:id/jobs`, `/:id/deactivate`, `/:id/reactivate`, `/:id/reset-key`)
 - `GET /docs` — API reference
 
-`POST /products` and everything under `/admin` is staff only (ADMIN or SUPER_ADMIN). Guards live in
-`src/middleware/auth.ts`, and `routes/admin.ts` applies them to the whole router. `npm run seed`
-creates the one SUPER_ADMIN (`src/staff/`). Passwords are bcrypt-hashed and omitted from every
-Prisma query by default (`src/database/prisma.ts`). Anything that changes a user's sessions or
-status runs inside `withUserLock` (`src/database/transaction.ts`).
+Everything under `/admin` is staff only (ADMIN or SUPER_ADMIN): `routes/admin.ts` applies
+`authenticate` + `requireStaff` to the whole router. On top of that, each route needs either
+`requireSuperAdmin` (job and admin management) or `requirePermission('<resource>:<action>')`
+(customers, products). Guards live in `src/middleware/auth.ts`. Permissions are a fixed list in
+`src/auth/constants/Permissions.ts`: add one in the same PR as the endpoint it guards. An admin's
+permissions are the union of their **jobs** (1–5, managed by the super admin, `src/staff/`); the
+super admin passes every check. "Role" always means `User.role`; staff assignments are "jobs".
+`npm run seed` creates the one SUPER_ADMIN (`src/staff/`). Passwords are bcrypt-hashed and omitted
+from every Prisma query by default (`src/database/prisma.ts`). Anything that changes a user's
+sessions or status runs inside `withUserLock` (`src/database/transaction.ts`).
 
 ## Deviations from Branda
 
