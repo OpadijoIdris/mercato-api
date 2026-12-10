@@ -1,5 +1,8 @@
 import { z } from 'zod';
+import { USER_STATUSES } from '../../user/constants/UserStatus.js';
 import { email, name } from '../../user/schemas/UserSchema.js';
+import { pageQueryShape } from '../../util/pagination.js';
+import { optionalText } from '../../util/validate.js';
 
 export const MIN_JOBS = 1;
 export const MAX_JOBS = 5;
@@ -25,3 +28,11 @@ export type CreateAdminInput = z.infer<typeof createAdminSchema>;
 // Replaces the whole set: send every job the admin should hold.
 export const replaceAdminJobsSchema = z.object({ jobIds });
 export type ReplaceAdminJobsInput = z.infer<typeof replaceAdminJobsSchema>;
+
+export const listAdminsQuerySchema = z.object({
+  ...pageQueryShape,
+  // Case-insensitive match against email, first name and last name.
+  search: optionalText(z.string().trim().max(100)),
+  status: z.enum(USER_STATUSES).optional(),
+});
+export type ListAdminsQuery = z.infer<typeof listAdminsQuerySchema>;
