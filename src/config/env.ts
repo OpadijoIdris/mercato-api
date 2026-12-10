@@ -42,6 +42,8 @@ const config = {
   // Seconds.
   jwtAccessTtl: wholeNumber('JWT_ACCESS_TTL', 900),
   refreshTokenTtlDays: wholeNumber('REFRESH_TOKEN_TTL_DAYS', 30),
+  // How long an admin's one-time activation key works.
+  activationKeyTtlHours: wholeNumber('ACTIVATION_KEY_TTL_HOURS', 72),
   // How many proxies in front of the app may set X-Forwarded-For. With 0 the header is ignored:
   // anyone can send it, so trusting it without a proxy lets clients fake their IP.
   trustProxy: wholeNumber('TRUST_PROXY', 0, 0),
