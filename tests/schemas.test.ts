@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import openapi from '../src/docs/openapi.js';
 import { createProductSchema } from '../src/product/schemas/ProductSchema.js';
+import { updateJobSchema } from '../src/staff/schemas/JobSchema.js';
 import { createUserSchema, updateCustomerSchema } from '../src/user/schemas/UserSchema.js';
 import { validate } from '../src/util/validate.js';
 
@@ -87,5 +88,21 @@ describe('generated API docs', () => {
     });
     // Unknown keys are stripped, not rejected, so the docs must not claim otherwise.
     expect(RegisterInput).not.toHaveProperty('additionalProperties');
+  });
+});
+
+describe('updateJobSchema', () => {
+  it('accepts a partial update and drops duplicate permissions', () => {
+    expect(
+      validate(updateJobSchema, { permissions: ['customers:read', 'customers:read'] }),
+    ).toEqual({ permissions: ['customers:read'] });
+  });
+
+  it.each([
+    [{}, 'Provide at least one field to update'],
+    [{ permissions: [] }, 'permissions:'],
+    [{ name: 'X' }, 'name:'],
+  ])('rejects %j', (body, message) => {
+    expect(() => validate(updateJobSchema, body)).toThrow(message);
   });
 });

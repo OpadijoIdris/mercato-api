@@ -21,5 +21,8 @@ router.patch('/customers/:id', CustomerController.update);
 router.get('/permissions', requireSuperAdmin, PermissionController.list);
 router.get('/jobs', requireSuperAdmin, JobController.list);
 router.post('/jobs', requireSuperAdmin, JobController.create);
+router.get('/jobs/:id', requireSuperAdmin, JobController.getOne);
+router.patch('/jobs/:id', requireSuperAdmin, JobController.update);
+router.delete('/jobs/:id', requireSuperAdmin, JobController.remove);
 
 export default router;

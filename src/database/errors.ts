@@ -24,3 +24,25 @@ export async function withUniqueGuard<T>(write: () => Promise<T>): Promise<T> {
     throw e;
   }
 }
+
+// Raised by repositories when a delete is refused because other rows still reference the row
+// (an `ON DELETE RESTRICT` foreign key). Services decide what it means (usually a 409).
+export class ForeignKeyConstraintError extends Error {
+  constructor(cause: unknown) {
+    super('Foreign key constraint violation', { cause });
+    this.name = 'ForeignKeyConstraintError';
+  }
+}
+
+// P2003 = "Foreign key constraint failed". Like P2002, it is checked atomically by the database,
+// so it still fires when a reference is added between an application check and the delete.
+export async function withForeignKeyGuard<T>(write: () => Promise<T>): Promise<T> {
+  try {
+    return await write();
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2003') {
+      throw new ForeignKeyConstraintError(e);
+    }
+    throw e;
+  }
+}
