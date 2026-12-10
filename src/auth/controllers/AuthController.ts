@@ -47,7 +47,7 @@ async function logout(req: Request, res: Response): Promise<void> {
 }
 
 async function me(req: Request, res: Response): Promise<void> {
-  ResponseService.json(res, 200, 'Current user', currentUser(req));
+  ResponseService.json(res, 200, 'Current user', await AuthService.me(currentUser(req)));
 }
 
 export default { register, login, activate, refresh, logout, me };
