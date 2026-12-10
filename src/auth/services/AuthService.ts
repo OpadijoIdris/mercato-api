@@ -7,11 +7,15 @@ import UserService from '../../user/services/UserService.js';
 import AppError from '../../util/AppError.js';
 import passwordUtil from '../../util/password.js';
 import secretKey from '../../util/secretKey.js';
+import PermissionService from '../../staff/services/PermissionService.js';
+import AdminRepository from '../../staff/repository/AdminRepository.js';
+import type { User } from '../../user/models/User.js';
 import type {
   ActivateInput,
   AuthResult,
   ClientInfo,
   LoginInput,
+  Me,
   RegisterInput,
 } from '../models/Auth.js';
 import ActivationKeyRepository from '../repository/ActivationKeyRepository.js';
@@ -72,10 +76,19 @@ async function activate(input: ActivateInput, client: ClientInfo): Promise<AuthR
   });
 }
 
+async function me(user: User): Promise<Me> {
+  if (user.role === Role.CUSTOMER) return user;
+  // The super admin holds no jobs: they pass every check instead.
+  const jobs =
+    user.role === Role.ADMIN ? ((await AdminRepository.findById(user.id))?.jobs ?? []) : [];
+  return { ...user, jobs, permissions: await PermissionService.forUser(user) };
+}
+
 export default {
   register,
   login,
   activate,
+  me,
   refresh: TokenService.refresh,
   logout: TokenService.endSession,
 };
