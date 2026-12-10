@@ -91,3 +91,44 @@ describe('AdminService.reactivate', () => {
     await expect(AdminService.reactivate(adminId)).rejects.toMatchObject({ statusCode: 409 });
   });
 });
+
+describe('AdminService.resetKey', () => {
+  const activateWith = (secretKey: string, password = 'a-second-password') =>
+    AuthService.activate({ email, secretKey, password }, client);
+
+  it('clears the password, ends sessions and lets the admin re-activate with the new key', async () => {
+    await activate();
+    const { admin, secretKey: newKey } = await AdminService.resetKey(adminId);
+
+    expect(admin.status).toBe('PENDING_ACTIVATION');
+    expect(newKey).not.toBe(key);
+    expect(await liveSessions()).toBe(0);
+    // Pending: told to activate, whatever the old password.
+    await expect(AuthService.login({ email, password: PASSWORD }, client)).rejects.toMatchObject({
+      statusCode: 403,
+    });
+
+    await activateWith(newKey);
+    await expect(
+      AuthService.login({ email, password: 'a-second-password' }, client),
+    ).resolves.toBeDefined();
+    await expect(AuthService.login({ email, password: PASSWORD }, client)).rejects.toMatchObject({
+      statusCode: 401,
+    });
+  });
+
+  it('replaces the key of an admin who never activated; the old one stops working', async () => {
+    const { secretKey: newKey } = await AdminService.resetKey(adminId);
+    await expect(activateWith(key)).rejects.toMatchObject({ statusCode: 401 });
+    await expect(activateWith(newKey)).resolves.toBeDefined();
+  });
+
+  it('409s for a deactivated admin and 404s for anyone who is not an admin', async () => {
+    const root = await signInAs('SUPER_ADMIN');
+    await expect(AdminService.resetKey(root.id)).rejects.toMatchObject({ statusCode: 404 });
+    await expect(AdminService.resetKey(MISSING_ID)).rejects.toMatchObject({ statusCode: 404 });
+
+    await AdminService.deactivate(adminId);
+    await expect(AdminService.resetKey(adminId)).rejects.toMatchObject({ statusCode: 409 });
+  });
+});

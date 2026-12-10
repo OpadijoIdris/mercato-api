@@ -60,4 +60,12 @@ async function hasPassword(id: string, tx: Tx): Promise<boolean> {
   return row?.password != null;
 }
 
-export default { create, findById, replaceJobs, setStatus, hasPassword };
+// Back to "must activate": no password, PENDING_ACTIVATION.
+const clearPassword = async (id: string, tx: Tx): Promise<void> => {
+  await tx.user.update({
+    where: { id, role: Role.ADMIN },
+    data: { password: null, status: UserStatus.PENDING_ACTIVATION },
+  });
+};
+
+export default { create, findById, replaceJobs, setStatus, hasPassword, clearPassword };

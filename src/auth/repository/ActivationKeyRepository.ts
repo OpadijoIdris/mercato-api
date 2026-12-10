@@ -23,4 +23,11 @@ const invalidateUnused = async (userId: string, tx: Tx): Promise<void> => {
   });
 };
 
-export default { findByHash, consume, invalidateUnused };
+const create = async (
+  values: { userId: string; keyHash: string; expiresAt: Date },
+  tx: Tx,
+): Promise<void> => {
+  await tx.activationKey.create({ data: values });
+};
+
+export default { findByHash, consume, invalidateUnused, create };
