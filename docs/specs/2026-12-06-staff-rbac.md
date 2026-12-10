@@ -1,6 +1,6 @@
 # Staff RBAC (PR B)
 
-Status: Draft · Date: 2026-12-06 · Extends [Authentication & Staff RBAC](2026-11-25-auth-rbac.md)
+Status: Implemented · Date: 2026-12-06 · Extends [Authentication & Staff RBAC](2026-11-25-auth-rbac.md)
 
 The parent spec defines the model (roles, permissions, jobs), the endpoints and the onboarding
 flow. This spec covers what PR A left open: the permission catalogue, validation rules, error

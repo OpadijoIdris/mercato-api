@@ -19,7 +19,7 @@ answers enquiries, including from visitors who aren't signed in.
 - [x] Customer management for staff: pagination, search, update
 - [x] Products API: create, list, get
 - [x] Authentication: JWT access tokens, rotating refresh tokens, role guards, rate limiting
-- [ ] Staff accounts: jobs and permissions managed by the super admin
+- [x] Staff accounts: jobs and permissions managed by the super admin, one-time activation keys
 - [ ] Product catalogue: categories, images, inventory, search
 - [ ] Cart
 - [ ] Orders and checkout
@@ -115,23 +115,41 @@ environment. It contains every endpoint with example bodies, plus deliberate err
 
 ## API
 
-| Method | Endpoint               | Description                                       |
-| ------ | ---------------------- | ------------------------------------------------- |
-| GET    | `/health`              | Health check                                      |
-| POST   | `/auth/register`       | Register a customer and log in                    |
-| POST   | `/auth/login`          | Log in                                            |
-| POST   | `/auth/refresh`        | Rotate the refresh token                          |
-| POST   | `/auth/logout`         | End the session                                   |
-| GET    | `/auth/me`             | Current user (Bearer token)                       |
-| GET    | `/admin/customers`     | List customers (`page`, `limit`, `search`). Staff |
-| GET    | `/admin/customers/:id` | Get a customer. Staff                             |
-| PATCH  | `/admin/customers/:id` | Update a customer. Staff                          |
-| GET    | `/products`            | List products (`page`, `limit`, `search`)         |
-| POST   | `/products`            | Create a product. Staff                           |
-| GET    | `/products/:id`        | Get a product                                     |
+| Method | Endpoint               | Description                                                      |
+| ------ | ---------------------- | ---------------------------------------------------------------- |
+| GET    | `/health`              | Health check                                                     |
+| POST   | `/auth/register`       | Register a customer and log in                                   |
+| POST   | `/auth/login`          | Log in                                                           |
+| POST   | `/auth/refresh`        | Rotate the refresh token                                         |
+| POST   | `/auth/logout`         | End the session                                                  |
+| GET    | `/auth/me`             | Current user (Bearer token); staff also get jobs and permissions |
+| POST   | `/auth/admin/activate` | An admin sets their password with their one-time key             |
+| GET    | `/admin/customers`     | List customers (`page`, `limit`, `search`). `customers:read`     |
+| GET    | `/admin/customers/:id` | Get a customer. `customers:read`                                 |
+| PATCH  | `/admin/customers/:id` | Update a customer. `customers:write`                             |
+| GET    | `/products`            | List products (`page`, `limit`, `search`)                        |
+| POST   | `/products`            | Create a product. `products:write`                               |
+| GET    | `/products/:id`        | Get a product                                                    |
 
-> "Staff" endpoints need an admin or super admin access token. `npm run seed` creates the one super
-> admin from the `SUPER_ADMIN_*` variables; running it again changes nothing.
+**Super admin only**
+
+| Method             | Endpoint                                      | Description                                                                  |
+| ------------------ | --------------------------------------------- | ---------------------------------------------------------------------------- |
+| GET                | `/admin/permissions`                          | The permission catalogue                                                     |
+| GET, POST          | `/admin/jobs`                                 | List / create jobs (named bundles of permissions)                            |
+| GET, PATCH, DELETE | `/admin/jobs/:id`                             | Get / update / delete a job (409 while an admin holds it)                    |
+| GET, POST          | `/admin/admins`                               | List admins (`page`, `limit`, `search`, `status`) / create one with 1–5 jobs |
+| GET, DELETE        | `/admin/admins/:id`                           | Get / delete an admin                                                        |
+| PATCH              | `/admin/admins/:id/jobs`                      | Replace an admin's jobs (1–5)                                                |
+| POST               | `/admin/admins/:id/deactivate`, `/reactivate` | Block or restore an admin, effective at once                                 |
+| POST               | `/admin/admins/:id/reset-key`                 | Reset an admin's access with a new one-time key                              |
+
+> **Staff access.** `npm run seed` creates the one super admin from the `SUPER_ADMIN_*` variables;
+> running it again changes nothing. The super admin creates **jobs** (e.g. "Customer Support":
+> `customers:read`, `customers:write`) and **admins**, each holding 1–5 jobs. A new admin gets a
+> one-time secret key instead of a password, and sets their own password at
+> `/auth/admin/activate`, so the super admin never knows it. An admin can use a staff endpoint
+> only if one of their jobs grants its permission; the super admin can use them all.
 
 ## Scripts
 
