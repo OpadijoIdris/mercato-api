@@ -23,4 +23,8 @@ export interface NewAdmin {
   keyExpiresAt: Date;
 }
 
-export type { CreateAdminInput, ReplaceAdminJobsInput } from '../schemas/AdminSchema.js';
+export type {
+  CreateAdminInput,
+  ListAdminsQuery,
+  ReplaceAdminJobsInput,
+} from '../schemas/AdminSchema.js';

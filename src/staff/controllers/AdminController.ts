@@ -1,7 +1,11 @@
 import type { Request, Response } from 'express';
 import ResponseService from '../../util/response.js';
 import { validate } from '../../util/validate.js';
-import { createAdminSchema, replaceAdminJobsSchema } from '../schemas/AdminSchema.js';
+import {
+  createAdminSchema,
+  listAdminsQuerySchema,
+  replaceAdminJobsSchema,
+} from '../schemas/AdminSchema.js';
 import AdminService from '../services/AdminService.js';
 
 async function create(req: Request, res: Response): Promise<void> {
@@ -36,4 +40,20 @@ async function resetKey(req: Request<{ id: string }>, res: Response): Promise<vo
   ResponseService.json(res, 200, 'New secret key issued. It is shown only once', result);
 }
 
-export default { create, replaceJobs, deactivate, reactivate, resetKey };
+async function list(req: Request, res: Response): Promise<void> {
+  const query = validate(listAdminsQuerySchema, req.query);
+  const result = await AdminService.list(query);
+  ResponseService.json(res, 200, 'Admins', result);
+}
+
+async function getOne(req: Request<{ id: string }>, res: Response): Promise<void> {
+  const admin = await AdminService.getById(req.params.id);
+  ResponseService.json(res, 200, 'Admin', admin);
+}
+
+async function remove(req: Request<{ id: string }>, res: Response): Promise<void> {
+  await AdminService.remove(req.params.id);
+  ResponseService.json(res, 200, 'Admin deleted', null);
+}
+
+export default { list, getOne, create, replaceJobs, deactivate, reactivate, resetKey, remove };

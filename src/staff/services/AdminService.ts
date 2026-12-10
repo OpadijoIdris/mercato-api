@@ -7,7 +7,8 @@ import { UserStatus } from '../../user/constants/UserStatus.js';
 import UserService from '../../user/services/UserService.js';
 import AppError from '../../util/AppError.js';
 import secretKey from '../../util/secretKey.js';
-import type { Admin, CreateAdminInput, IssuedAdmin } from '../models/Admin.js';
+import { paginate, type Paginated } from '../../util/pagination.js';
+import type { Admin, CreateAdminInput, IssuedAdmin, ListAdminsQuery } from '../models/Admin.js';
 import { MAX_JOBS, MIN_JOBS } from '../schemas/AdminSchema.js';
 import AdminRepository from '../repository/AdminRepository.js';
 
@@ -132,4 +133,21 @@ async function resetKey(id: string): Promise<IssuedAdmin> {
   });
 }
 
-export default { create, replaceJobs, deactivate, reactivate, resetKey };
+async function list(query: ListAdminsQuery): Promise<Paginated<Admin>> {
+  const { items, total } = await AdminRepository.list(query);
+  return paginate(items, total, query);
+}
+
+const getById = async (id: string): Promise<Admin> => {
+  const admin = await AdminRepository.findById(id);
+  if (!admin) throw notFound();
+  return admin;
+};
+
+// A hard delete: their sessions, keys and job links go with them. When orders or audit records
+// start referencing staff, this becomes a soft delete.
+async function remove(id: string): Promise<void> {
+  if ((await AdminRepository.remove(id)) === 0) throw notFound();
+}
+
+export default { list, getById, create, replaceJobs, deactivate, reactivate, resetKey, remove };

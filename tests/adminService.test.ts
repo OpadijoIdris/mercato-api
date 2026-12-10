@@ -124,3 +124,58 @@ describe('AdminService.replaceJobs', () => {
     expect([first.sort(), second]).toContainEqual(held);
   });
 });
+
+describe('AdminService.list', () => {
+  const create = (email: string, firstName = 'Ada') =>
+    AdminService.create(input({ email, firstName, jobIds: [jobIds[0]] }));
+
+  it('lists admins only, newest first, with their jobs', async () => {
+    await signInAs('CUSTOMER');
+    await signInAs('SUPER_ADMIN');
+    await create('first@store.com');
+    await create('second@store.com');
+
+    const page = await AdminService.list({ page: 1, limit: 10 });
+    expect(page.items.map((a) => a.email)).toEqual(['second@store.com', 'first@store.com']);
+    expect(page.items[0]?.jobs.map((j) => j.name)).toEqual(['Sales']);
+    expect(page.pagination.total).toBe(2);
+  });
+
+  it('filters by name or email and by status', async () => {
+    await create('grace@store.com', 'Grace');
+    const { admin } = await create('linus@store.com', 'Linus');
+    await AdminService.deactivate(admin.id);
+
+    const bySearch = await AdminService.list({ page: 1, limit: 10, search: 'GRAC' });
+    expect(bySearch.items.map((a) => a.firstName)).toEqual(['Grace']);
+    const byStatus = await AdminService.list({ page: 1, limit: 10, status: 'DEACTIVATED' });
+    expect(byStatus.items.map((a) => a.firstName)).toEqual(['Linus']);
+  });
+});
+
+describe('AdminService.remove', () => {
+  it('deletes the admin with their sessions, keys and job links', async () => {
+    const { admin } = await AdminService.create(input());
+    await prisma.refreshToken.create({
+      data: { userId: admin.id, tokenHash: 'h', familyId: 'f', expiresAt: new Date() },
+    });
+
+    await AdminService.remove(admin.id);
+    expect(await prisma.user.count({ where: { id: admin.id } })).toBe(0);
+    expect(await prisma.refreshToken.count()).toBe(0);
+    expect(await prisma.activationKey.count()).toBe(0);
+    expect(await prisma.userJob.count()).toBe(0);
+    // The jobs themselves stay.
+    expect(await prisma.job.count()).toBe(2);
+    await expect(AdminService.getById(admin.id)).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it('404s for a missing user, a customer and the super admin, deleting nothing', async () => {
+    const customer = await signInAs('CUSTOMER');
+    const root = await signInAs('SUPER_ADMIN');
+    for (const id of [MISSING_ID, customer.id, root.id]) {
+      await expect(AdminService.remove(id)).rejects.toMatchObject({ statusCode: 404 });
+    }
+    expect(await prisma.user.count()).toBe(2);
+  });
+});

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { activateSchema } from '../src/auth/schemas/AuthSchema.js';
 import openapi from '../src/docs/openapi.js';
 import { createProductSchema } from '../src/product/schemas/ProductSchema.js';
-import { createAdminSchema } from '../src/staff/schemas/AdminSchema.js';
+import { createAdminSchema, listAdminsQuerySchema } from '../src/staff/schemas/AdminSchema.js';
 import { updateJobSchema } from '../src/staff/schemas/JobSchema.js';
 import { createUserSchema, updateCustomerSchema } from '../src/user/schemas/UserSchema.js';
 import { validate } from '../src/util/validate.js';
@@ -142,5 +142,16 @@ describe('activateSchema', () => {
     [{ email: 'nope' }, 'email:'],
   ])('rejects %j', (overrides, message) => {
     expect(() => validate(activateSchema, { ...body, ...overrides })).toThrow(message);
+  });
+});
+
+describe('listAdminsQuerySchema', () => {
+  it('coerces paging, accepts a known status and rejects an unknown one', () => {
+    expect(validate(listAdminsQuerySchema, { page: '2', status: 'ACTIVE' })).toEqual({
+      page: 2,
+      limit: 20,
+      status: 'ACTIVE',
+    });
+    expect(() => validate(listAdminsQuerySchema, { status: 'BANNED' })).toThrow('status:');
   });
 });
