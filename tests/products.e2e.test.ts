@@ -8,7 +8,7 @@ let bearer = '';
 
 beforeAll(async () => {
   await resetTestDb();
-  ({ bearer } = await signInAs('ADMIN'));
+  ({ bearer } = await signInAs('ADMIN', ['products:write']));
 });
 
 describe('products API', () => {
@@ -57,6 +57,15 @@ describe('products API', () => {
       .send('{"name":');
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ status: 'failed', message: 'Malformed JSON body', data: null });
+  });
+
+  it('403s an admin without products:write', async () => {
+    const other = await signInAs('ADMIN', ['customers:read']);
+    const res = await request(app)
+      .post('/products')
+      .set('Authorization', other.bearer)
+      .send({ name: 'Mug', price: 1 });
+    expect(res.status).toBe(403);
   });
 
   it('404s for an unknown product', async () => {

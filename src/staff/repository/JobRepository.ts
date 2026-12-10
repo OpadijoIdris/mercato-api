@@ -37,4 +37,13 @@ async function remove(id: string): Promise<number> {
   return count;
 }
 
-export default { list, findById, create, update, remove };
+// The permission lists of every job the user holds.
+async function permissionsOf(userId: string): Promise<string[][]> {
+  const jobs = await prisma.job.findMany({
+    where: { admins: { some: { userId } } },
+    select: { permissions: true },
+  });
+  return jobs.map((j) => j.permissions);
+}
+
+export default { list, findById, create, update, remove, permissionsOf };
