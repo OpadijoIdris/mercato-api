@@ -31,4 +31,9 @@ async function reactivate(req: Request<{ id: string }>, res: Response): Promise<
   ResponseService.json(res, 200, 'Admin reactivated', admin);
 }
 
-export default { create, replaceJobs, deactivate, reactivate };
+async function resetKey(req: Request<{ id: string }>, res: Response): Promise<void> {
+  const result = await AdminService.resetKey(req.params.id);
+  ResponseService.json(res, 200, 'New secret key issued. It is shown only once', result);
+}
+
+export default { create, replaceJobs, deactivate, reactivate, resetKey };

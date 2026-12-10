@@ -18,16 +18,25 @@ const unknownJob = (): AppError => new AppError(400, 'jobIds: unknown job');
 
 // Creates a PENDING_ACTIVATION admin with no password and returns a one-time secret key. The
 // super admin hands the key over; the admin uses it to set their own password.
-async function create(input: CreateAdminInput): Promise<IssuedAdmin> {
+// A fresh one-time key: the raw value for the response, the hash for the database.
+function newKey(): { key: string; keyHash: string; expiresAt: Date } {
   const key = secretKey.generate();
-  const expiresAt = new Date(Date.now() + config.activationKeyTtlHours * HOUR_MS);
+  return {
+    key,
+    keyHash: secretKey.hash(key),
+    expiresAt: new Date(Date.now() + config.activationKeyTtlHours * HOUR_MS),
+  };
+}
+
+async function create(input: CreateAdminInput): Promise<IssuedAdmin> {
+  const { key, keyHash, expiresAt } = newKey();
   try {
     const admin = await AdminRepository.create({
       firstName: input.firstName,
       lastName: input.lastName,
       email: UserService.normalizeEmail(input.email),
       jobIds: input.jobIds,
-      keyHash: secretKey.hash(key),
+      keyHash,
       keyExpiresAt: expiresAt,
     });
     return { admin, secretKey: key, secretKeyExpiresAt: expiresAt };
@@ -104,4 +113,23 @@ async function reactivate(id: string): Promise<Admin> {
   });
 }
 
-export default { create, replaceJobs, deactivate, reactivate };
+// How the super admin resets an admin's password without ever knowing it: the password is
+// cleared, every session ends, older keys stop working, and the admin re-activates with the new
+// key. Also replaces a lost or expired key for an admin who never activated.
+async function resetKey(id: string): Promise<IssuedAdmin> {
+  return withUserLock(id, async (tx) => {
+    const admin = await AdminRepository.findById(id, tx);
+    if (!admin) throw notFound();
+    if (admin.status === UserStatus.DEACTIVATED) {
+      throw new AppError(409, 'Admin is deactivated. Reactivate them first');
+    }
+    const { key, keyHash, expiresAt } = newKey();
+    await AdminRepository.clearPassword(id, tx);
+    await RefreshTokenRepository.revokeAllForUser(id, tx);
+    await ActivationKeyRepository.invalidateUnused(id, tx);
+    await ActivationKeyRepository.create({ userId: id, keyHash, expiresAt }, tx);
+    return { admin: await reload(id, tx), secretKey: key, secretKeyExpiresAt: expiresAt };
+  });
+}
+
+export default { create, replaceJobs, deactivate, reactivate, resetKey };
