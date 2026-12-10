@@ -50,4 +50,14 @@ async function replaceJobs(id: string, jobIds: string[], tx: Tx): Promise<number
   return tx.userJob.count({ where: { userId: id } });
 }
 
-export default { create, findById, replaceJobs };
+const setStatus = async (id: string, status: UserStatus, tx: Tx): Promise<void> => {
+  await tx.user.update({ where: { id, role: Role.ADMIN }, data: { status } });
+};
+
+// Whether the admin has ever set a password. The hash itself never leaves this function.
+async function hasPassword(id: string, tx: Tx): Promise<boolean> {
+  const row = await tx.user.findUnique({ where: { id }, select: { password: true } });
+  return row?.password != null;
+}
+
+export default { create, findById, replaceJobs, setStatus, hasPassword };

@@ -27,5 +27,7 @@ router.patch('/jobs/:id', requireSuperAdmin, JobController.update);
 router.delete('/jobs/:id', requireSuperAdmin, JobController.remove);
 router.post('/admins', requireSuperAdmin, AdminController.create);
 router.patch('/admins/:id/jobs', requireSuperAdmin, AdminController.replaceJobs);
+router.post('/admins/:id/deactivate', requireSuperAdmin, AdminController.deactivate);
+router.post('/admins/:id/reactivate', requireSuperAdmin, AdminController.reactivate);
 
 export default router;
