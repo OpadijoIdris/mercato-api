@@ -1,4 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
+import type { Permission } from '../auth/constants/Permissions.js';
+import PermissionService from '../staff/services/PermissionService.js';
 import { Role } from '../user/constants/Roles.js';
 import { UserStatus } from '../user/constants/UserStatus.js';
 import type { User } from '../user/models/User.js';
@@ -50,3 +52,15 @@ const requireRole =
 
 export const requireStaff = requireRole(Role.ADMIN, Role.SUPER_ADMIN);
 export const requireSuperAdmin = requireRole(Role.SUPER_ADMIN);
+
+// Use after `authenticate` + `requireStaff`. The super admin passes every check; an admin needs
+// one of their jobs to grant `permission`.
+export const requirePermission =
+  (permission: Permission) =>
+  async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
+    const permissions = await PermissionService.forUser(currentUser(req));
+    if (!permissions.includes(permission)) {
+      throw new AppError(403, 'You do not have permission to do this');
+    }
+    next();
+  };

@@ -16,7 +16,7 @@ const patch = (id: string, body: object, bearer = admin.bearer) =>
 beforeEach(async () => {
   await resetTestDb();
   customer = await signInAs('CUSTOMER');
-  admin = await signInAs('ADMIN');
+  admin = await signInAs('ADMIN', ['customers:read', 'customers:write']);
 });
 
 describe('access', () => {
@@ -31,6 +31,16 @@ describe('access', () => {
       ].map((r) => (bearer ? r.set('Authorization', bearer) : r));
     for (const res of await Promise.all(send())) expect(res.status).toBe(401);
     for (const res of await Promise.all(send(customer.bearer))) expect(res.status).toBe(403);
+  });
+
+  it('needs customers:read to view and customers:write to edit', async () => {
+    const reader = await signInAs('ADMIN', ['customers:read']);
+    expect((await get('', reader.bearer)).status).toBe(200);
+    expect((await get(`/${customer.id}`, reader.bearer)).status).toBe(200);
+    expect((await patch(customer.id, { lastName: 'X' }, reader.bearer)).status).toBe(403);
+
+    const noJobs = await signInAs('ADMIN');
+    expect((await get('', noJobs.bearer)).status).toBe(403);
   });
 
   it('lets the super admin in as staff', async () => {

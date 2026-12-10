@@ -1,5 +1,10 @@
 import { Router } from 'express';
-import { authenticate, requireStaff, requireSuperAdmin } from '../middleware/auth.js';
+import {
+  authenticate,
+  requirePermission,
+  requireStaff,
+  requireSuperAdmin,
+} from '../middleware/auth.js';
 import AdminController from '../staff/controllers/AdminController.js';
 import JobController from '../staff/controllers/JobController.js';
 import PermissionController from '../staff/controllers/PermissionController.js';
@@ -14,9 +19,9 @@ router.use((_req, res, next) => {
   next();
 });
 
-router.get('/customers', CustomerController.list);
-router.get('/customers/:id', CustomerController.getOne);
-router.patch('/customers/:id', CustomerController.update);
+router.get('/customers', requirePermission('customers:read'), CustomerController.list);
+router.get('/customers/:id', requirePermission('customers:read'), CustomerController.getOne);
+router.patch('/customers/:id', requirePermission('customers:write'), CustomerController.update);
 
 // Super admin only.
 router.get('/permissions', requireSuperAdmin, PermissionController.list);
