@@ -91,6 +91,28 @@ describe('generated API docs', () => {
     // Unknown keys are stripped, not rejected, so the docs must not claim otherwise.
     expect(RegisterInput).not.toHaveProperty('additionalProperties');
   });
+
+  it('documents every staff RBAC endpoint, with the job rules from the schemas', () => {
+    expect(Object.keys(openapi.paths)).toEqual(
+      expect.arrayContaining([
+        '/auth/admin/activate',
+        '/admin/permissions',
+        '/admin/jobs',
+        '/admin/jobs/{id}',
+        '/admin/admins',
+        '/admin/admins/{id}',
+        '/admin/admins/{id}/jobs',
+        '/admin/admins/{id}/deactivate',
+        '/admin/admins/{id}/reactivate',
+        '/admin/admins/{id}/reset-key',
+      ]),
+    );
+    const { CreateAdminInput, CreateJobInput } = openapi.components.schemas;
+    expect(CreateAdminInput).toMatchObject({
+      properties: { jobIds: { minItems: 1, maxItems: 5 } },
+    });
+    expect(CreateJobInput).toMatchObject({ required: ['name', 'permissions'] });
+  });
 });
 
 describe('updateJobSchema', () => {

@@ -1,7 +1,15 @@
 import { z } from 'zod';
 import config from '../config/env.js';
-import { loginSchema, refreshSchema, registerSchema } from '../auth/schemas/AuthSchema.js';
+import { PERMISSIONS } from '../auth/constants/Permissions.js';
+import {
+  activateSchema,
+  loginSchema,
+  refreshSchema,
+  registerSchema,
+} from '../auth/schemas/AuthSchema.js';
 import { createProductSchema } from '../product/schemas/ProductSchema.js';
+import { createAdminSchema, replaceAdminJobsSchema } from '../staff/schemas/AdminSchema.js';
+import { createJobSchema, updateJobSchema } from '../staff/schemas/JobSchema.js';
 import { updateCustomerSchema } from '../user/schemas/UserSchema.js';
 
 // Request bodies are generated from the same Zod schemas the controllers validate with, so the
@@ -52,10 +60,39 @@ const jsonResponse = (description: string, name: string) => ({
 
 const rateLimited = { '429': { description: 'Too many attempts: see the Retry-After header' } };
 
-const staffErrors = {
+// Staff routes: the super admin passes every permission check.
+const needs = (permission: string) => ({
   '401': { description: 'Authentication required' },
-  '403': { description: 'Staff only' },
+  '403': { description: `Needs the \`${permission}\` permission` },
+});
+
+const superAdminErrors = {
+  '401': { description: 'Authentication required' },
+  '403': { description: 'Super admin only' },
 };
+
+const idParam = [
+  { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+];
+
+const searchParam = (description: string) => ({
+  name: 'search',
+  in: 'query',
+  description,
+  schema: { type: 'string' },
+});
+
+const paginatedResponse = (description: string, name: string) => ({
+  description,
+  content: {
+    'application/json': { schema: envelope(paginated(`#/components/schemas/${name}`)) },
+  },
+});
+
+const deleted = (description: string) => ({
+  description,
+  content: { 'application/json': { schema: envelope({ type: 'null' }) } },
+});
 
 const tokenPairProperties = {
   accessToken: { type: 'string', description: 'JWT. Send as `Authorization: Bearer <token>`' },
@@ -108,6 +145,24 @@ const openapi = {
         },
       },
     },
+    '/auth/admin/activate': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Activate an admin account with its one-time key and choose a password',
+        description:
+          'For admins created by the super admin (or whose key was reset). The key is single ' +
+          'use and expires (72 hours by default). It is accepted in any letter case, with or ' +
+          'without dashes. Every failure returns the same 401, so the endpoint does not reveal ' +
+          'which emails belong to admins.',
+        requestBody: jsonBody('ActivateInput'),
+        responses: {
+          '200': jsonResponse('Account activated and logged in', 'AuthResult'),
+          '400': { description: 'Validation failed' },
+          '401': { description: 'Invalid or expired activation key' },
+          ...rateLimited,
+        },
+      },
+    },
     '/auth/refresh': {
       post: {
         tags: ['Auth'],
@@ -141,7 +196,7 @@ const openapi = {
         summary: 'Current user',
         security: [{ bearerAuth: [] }],
         responses: {
-          '200': jsonResponse('Current user', 'User'),
+          '200': jsonResponse('Current user', 'Me'),
           '401': { description: 'Authentication required' },
         },
       },
@@ -173,7 +228,7 @@ const openapi = {
       },
       post: {
         tags: ['Products'],
-        summary: 'Create a product (staff)',
+        summary: 'Create a product',
         security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
@@ -189,7 +244,7 @@ const openapi = {
             },
           },
           '400': { description: 'Validation failed or malformed JSON body' },
-          ...staffErrors,
+          ...needs('products:write'),
         },
       },
     },
@@ -233,7 +288,7 @@ const openapi = {
             },
           },
           '400': { description: 'Invalid query parameters' },
-          ...staffErrors,
+          ...needs('customers:read'),
         },
       },
     },
@@ -247,7 +302,7 @@ const openapi = {
         security: [{ bearerAuth: [] }],
         responses: {
           '200': jsonResponse('Customer', 'User'),
-          ...staffErrors,
+          ...needs('customers:read'),
           '404': { description: 'Customer not found' },
         },
       },
@@ -259,9 +314,217 @@ const openapi = {
         responses: {
           '200': jsonResponse('Customer updated', 'User'),
           '400': { description: 'Validation failed' },
-          ...staffErrors,
+          ...needs('customers:write'),
           '404': { description: 'Customer not found' },
           '409': { description: 'Email already in use' },
+        },
+      },
+    },
+    '/admin/permissions': {
+      get: {
+        tags: ['Admin: jobs'],
+        summary: 'The permission catalogue jobs are built from',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Permissions',
+            content: {
+              'application/json': {
+                schema: envelope({
+                  type: 'object',
+                  properties: {
+                    permissions: {
+                      type: 'array',
+                      items: { $ref: '#/components/schemas/Permission' },
+                    },
+                  },
+                }),
+              },
+            },
+          },
+          ...superAdminErrors,
+        },
+      },
+    },
+    '/admin/jobs': {
+      get: {
+        tags: ['Admin: jobs'],
+        summary: 'List jobs (paginated, alphabetical)',
+        security: [{ bearerAuth: [] }],
+        parameters: [...pageParams, searchParam('Case-insensitive match on job name')],
+        responses: {
+          '200': paginatedResponse('Jobs', 'Job'),
+          '400': { description: 'Invalid query parameters' },
+          ...superAdminErrors,
+        },
+      },
+      post: {
+        tags: ['Admin: jobs'],
+        summary: 'Create a job: a named bundle of permissions',
+        security: [{ bearerAuth: [] }],
+        requestBody: jsonBody('CreateJobInput'),
+        responses: {
+          '201': jsonResponse('Job created', 'Job'),
+          '400': { description: 'Validation failed' },
+          ...superAdminErrors,
+          '409': { description: 'A job with this name already exists (in any letter case)' },
+        },
+      },
+    },
+    '/admin/jobs/{id}': {
+      parameters: idParam,
+      get: {
+        tags: ['Admin: jobs'],
+        summary: 'Get a job',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': jsonResponse('Job', 'Job'),
+          ...superAdminErrors,
+          '404': { description: 'Job not found' },
+        },
+      },
+      patch: {
+        tags: ['Admin: jobs'],
+        summary: 'Update a job',
+        description: 'Admins holding the job get the new permissions on their next request.',
+        security: [{ bearerAuth: [] }],
+        requestBody: jsonBody('UpdateJobInput'),
+        responses: {
+          '200': jsonResponse('Job updated', 'Job'),
+          '400': { description: 'Validation failed' },
+          ...superAdminErrors,
+          '404': { description: 'Job not found' },
+          '409': { description: 'A job with this name already exists (in any letter case)' },
+        },
+      },
+      delete: {
+        tags: ['Admin: jobs'],
+        summary: 'Delete a job',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': deleted('Job deleted'),
+          ...superAdminErrors,
+          '404': { description: 'Job not found' },
+          '409': { description: 'The job is assigned to admins. Reassign them first' },
+        },
+      },
+    },
+    '/admin/admins': {
+      get: {
+        tags: ['Admin: admins'],
+        summary: 'List admins (paginated, newest first)',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          ...pageParams,
+          searchParam('Case-insensitive match on email, first name or last name'),
+          { name: 'status', in: 'query', schema: { $ref: '#/components/schemas/UserStatus' } },
+        ],
+        responses: {
+          '200': paginatedResponse('Admins', 'Admin'),
+          '400': { description: 'Invalid query parameters' },
+          ...superAdminErrors,
+        },
+      },
+      post: {
+        tags: ['Admin: admins'],
+        summary: 'Create an admin and get their one-time secret key',
+        description:
+          'The admin is created PENDING_ACTIVATION with no password. Hand them the secret key: ' +
+          'it is returned only in this response. They activate at /auth/admin/activate.',
+        security: [{ bearerAuth: [] }],
+        requestBody: jsonBody('CreateAdminInput'),
+        responses: {
+          '201': jsonResponse('Admin created', 'IssuedAdmin'),
+          '400': { description: 'Validation failed, or an unknown job' },
+          ...superAdminErrors,
+          '409': { description: 'Email already in use' },
+        },
+      },
+    },
+    '/admin/admins/{id}': {
+      parameters: idParam,
+      get: {
+        tags: ['Admin: admins'],
+        summary: 'Get an admin',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': jsonResponse('Admin', 'Admin'),
+          ...superAdminErrors,
+          '404': { description: 'Admin not found' },
+        },
+      },
+      delete: {
+        tags: ['Admin: admins'],
+        summary: 'Delete an admin and their sessions',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': deleted('Admin deleted'),
+          ...superAdminErrors,
+          '404': { description: 'Admin not found' },
+        },
+      },
+    },
+    '/admin/admins/{id}/jobs': {
+      parameters: idParam,
+      patch: {
+        tags: ['Admin: admins'],
+        summary: "Replace an admin's jobs (1-5)",
+        security: [{ bearerAuth: [] }],
+        requestBody: jsonBody('ReplaceAdminJobsInput'),
+        responses: {
+          '200': jsonResponse('Admin jobs updated', 'Admin'),
+          '400': { description: 'Validation failed, or an unknown job' },
+          ...superAdminErrors,
+          '404': { description: 'Admin not found' },
+        },
+      },
+    },
+    '/admin/admins/{id}/deactivate': {
+      parameters: idParam,
+      post: {
+        tags: ['Admin: admins'],
+        summary: 'Deactivate an admin',
+        description: 'Takes effect at once: their sessions and any unused key are revoked.',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': jsonResponse('Admin deactivated', 'Admin'),
+          ...superAdminErrors,
+          '404': { description: 'Admin not found' },
+          '409': { description: 'Admin is already deactivated' },
+        },
+      },
+    },
+    '/admin/admins/{id}/reactivate': {
+      parameters: idParam,
+      post: {
+        tags: ['Admin: admins'],
+        summary: 'Reactivate an admin',
+        description:
+          'Back to ACTIVE, or to PENDING_ACTIVATION if they never set a password (then issue ' +
+          'them a key with reset-key).',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': jsonResponse('Admin reactivated', 'Admin'),
+          ...superAdminErrors,
+          '404': { description: 'Admin not found' },
+          '409': { description: 'Admin is not deactivated' },
+        },
+      },
+    },
+    '/admin/admins/{id}/reset-key': {
+      parameters: idParam,
+      post: {
+        tags: ['Admin: admins'],
+        summary: "Reset an admin's access with a new one-time key",
+        description:
+          'Clears their password, ends their sessions, voids older keys and returns a new key. ' +
+          'The admin re-activates with it. Also replaces a lost or expired key.',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': jsonResponse('New secret key issued', 'IssuedAdmin'),
+          ...superAdminErrors,
+          '404': { description: 'Admin not found' },
+          '409': { description: 'Admin is deactivated. Reactivate them first' },
         },
       },
     },
@@ -274,6 +537,7 @@ const openapi = {
       RegisterInput: requestSchema(registerSchema),
       LoginInput: requestSchema(loginSchema),
       RefreshInput: requestSchema(refreshSchema),
+      ActivateInput: requestSchema(activateSchema),
       TokenPair: { type: 'object', properties: tokenPairProperties },
       AuthResult: {
         type: 'object',
@@ -296,6 +560,62 @@ const openapi = {
           updatedAt: { type: 'string', format: 'date-time' },
         },
       },
+      Me: {
+        description: 'The user. Staff also get `jobs` and `permissions`; customers do not.',
+        allOf: [
+          { $ref: '#/components/schemas/User' },
+          {
+            type: 'object',
+            properties: {
+              jobs: { type: 'array', items: { $ref: '#/components/schemas/AdminJob' } },
+              permissions: { type: 'array', items: { $ref: '#/components/schemas/Permission' } },
+            },
+          },
+        ],
+      },
+      Permission: { type: 'string', enum: [...PERMISSIONS] },
+      Job: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          name: { type: 'string' },
+          description: { type: ['string', 'null'] },
+          permissions: { type: 'array', items: { $ref: '#/components/schemas/Permission' } },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      CreateJobInput: requestSchema(createJobSchema),
+      UpdateJobInput: requestSchema(updateJobSchema),
+      AdminJob: {
+        type: 'object',
+        properties: { id: { type: 'string', format: 'uuid' }, name: { type: 'string' } },
+      },
+      Admin: {
+        allOf: [
+          { $ref: '#/components/schemas/User' },
+          {
+            type: 'object',
+            properties: {
+              jobs: { type: 'array', items: { $ref: '#/components/schemas/AdminJob' } },
+            },
+          },
+        ],
+      },
+      IssuedAdmin: {
+        type: 'object',
+        properties: {
+          admin: { $ref: '#/components/schemas/Admin' },
+          secretKey: {
+            type: 'string',
+            description: 'One-time activation key. Shown only in this response',
+            example: 'K7QF-2M9X-PL4T-8WZD',
+          },
+          secretKeyExpiresAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      CreateAdminInput: requestSchema(createAdminSchema),
+      ReplaceAdminJobsInput: requestSchema(replaceAdminJobsSchema),
       Pagination: {
         type: 'object',
         properties: {
