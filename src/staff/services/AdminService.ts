@@ -1,6 +1,9 @@
+import ActivationKeyRepository from '../../auth/repository/ActivationKeyRepository.js';
+import RefreshTokenRepository from '../../auth/repository/RefreshTokenRepository.js';
 import config from '../../config/env.js';
 import { ForeignKeyConstraintError, UniqueConstraintError } from '../../database/errors.js';
-import { withUserLock } from '../../database/transaction.js';
+import { withUserLock, type Tx } from '../../database/transaction.js';
+import { UserStatus } from '../../user/constants/UserStatus.js';
 import UserService from '../../user/services/UserService.js';
 import AppError from '../../util/AppError.js';
 import secretKey from '../../util/secretKey.js';
@@ -50,9 +53,7 @@ async function replaceJobs(id: string, jobIds: string[]): Promise<Admin> {
       if (count < MIN_JOBS || count > MAX_JOBS) {
         throw new AppError(400, `jobIds: an admin must hold ${MIN_JOBS}-${MAX_JOBS} jobs`);
       }
-      const updated = await AdminRepository.findById(id, tx);
-      if (!updated) throw notFound();
-      return updated;
+      return reload(id, tx);
     });
   } catch (e) {
     if (e instanceof ForeignKeyConstraintError) throw unknownJob();
@@ -60,4 +61,47 @@ async function replaceJobs(id: string, jobIds: string[]): Promise<Admin> {
   }
 }
 
-export default { create, replaceJobs };
+// The admin as stored now, read inside the same transaction as the change.
+async function reload(id: string, tx: Tx): Promise<Admin> {
+  const admin = await AdminRepository.findById(id, tx);
+  if (!admin) throw notFound();
+  return admin;
+}
+
+// Status changes run under the admin's row lock, so the status check and the write can't be
+// split by a concurrent change (e.g. a deactivate racing a reset-key).
+
+// Blocks the admin at once: `authenticate` and refresh both check the status on every request,
+// and their sessions and any unused key are revoked so nothing issued earlier still works.
+async function deactivate(id: string): Promise<Admin> {
+  return withUserLock(id, async (tx) => {
+    const admin = await AdminRepository.findById(id, tx);
+    if (!admin) throw notFound();
+    if (admin.status === UserStatus.DEACTIVATED) {
+      throw new AppError(409, 'Admin is already deactivated');
+    }
+    await AdminRepository.setStatus(id, UserStatus.DEACTIVATED, tx);
+    await RefreshTokenRepository.revokeAllForUser(id, tx);
+    await ActivationKeyRepository.invalidateUnused(id, tx);
+    return reload(id, tx);
+  });
+}
+
+// Back to ACTIVE, or to PENDING_ACTIVATION if they never set a password. Their old key was
+// revoked on deactivation, so a pending admin then needs a new one (reset-key).
+async function reactivate(id: string): Promise<Admin> {
+  return withUserLock(id, async (tx) => {
+    const admin = await AdminRepository.findById(id, tx);
+    if (!admin) throw notFound();
+    if (admin.status !== UserStatus.DEACTIVATED) {
+      throw new AppError(409, 'Admin is not deactivated');
+    }
+    const status = (await AdminRepository.hasPassword(id, tx))
+      ? UserStatus.ACTIVE
+      : UserStatus.PENDING_ACTIVATION;
+    await AdminRepository.setStatus(id, status, tx);
+    return reload(id, tx);
+  });
+}
+
+export default { create, replaceJobs, deactivate, reactivate };
