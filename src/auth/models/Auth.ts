@@ -1,7 +1,11 @@
-import type { RefreshToken as RefreshTokenRow } from '../../database/generated/client.js';
+import type {
+  ActivationKey as ActivationKeyRow,
+  RefreshToken as RefreshTokenRow,
+} from '../../database/generated/client.js';
 import type { User } from '../../user/models/User.js';
 
 export type RefreshToken = RefreshTokenRow;
+export type ActivationKey = ActivationKeyRow;
 
 // Where a session came from, recorded for auditing.
 export interface ClientInfo {
@@ -20,4 +24,9 @@ export interface AuthResult extends TokenPair {
   user: User;
 }
 
-export type { LoginInput, RefreshInput, RegisterInput } from '../schemas/AuthSchema.js';
+export type {
+  ActivateInput,
+  LoginInput,
+  RefreshInput,
+  RegisterInput,
+} from '../schemas/AuthSchema.js';

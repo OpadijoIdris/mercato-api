@@ -3,7 +3,12 @@ import { currentUser } from '../../middleware/auth.js';
 import ResponseService from '../../util/response.js';
 import { validate } from '../../util/validate.js';
 import type { ClientInfo } from '../models/Auth.js';
-import { loginSchema, refreshSchema, registerSchema } from '../schemas/AuthSchema.js';
+import {
+  activateSchema,
+  loginSchema,
+  refreshSchema,
+  registerSchema,
+} from '../schemas/AuthSchema.js';
 import AuthService from '../services/AuthService.js';
 
 const clientInfo = (req: Request): ClientInfo => ({
@@ -23,6 +28,12 @@ async function login(req: Request, res: Response): Promise<void> {
   ResponseService.json(res, 200, 'Logged in', result);
 }
 
+async function activate(req: Request, res: Response): Promise<void> {
+  const input = validate(activateSchema, req.body ?? {});
+  const result = await AuthService.activate(input, clientInfo(req));
+  ResponseService.json(res, 200, 'Account activated', result);
+}
+
 async function refresh(req: Request, res: Response): Promise<void> {
   const { refreshToken } = validate(refreshSchema, req.body ?? {});
   const result = await AuthService.refresh(refreshToken, clientInfo(req));
@@ -39,4 +50,4 @@ async function me(req: Request, res: Response): Promise<void> {
   ResponseService.json(res, 200, 'Current user', currentUser(req));
 }
 
-export default { register, login, refresh, logout, me };
+export default { register, login, activate, refresh, logout, me };

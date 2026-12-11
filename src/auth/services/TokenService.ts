@@ -44,9 +44,15 @@ async function startSession(userId: string, client: ClientInfo): Promise<AuthRes
   return withUserLock(userId, async (tx) => {
     const current = await UserRepository.findById(userId, tx);
     if (current?.status !== UserStatus.ACTIVE) throw notActive();
-    const user = await UserRepository.recordLogin(userId, tx);
-    return { user, ...(await issue(user, randomUUID(), client, tx)) };
+    return openSession(userId, client, tx);
   });
+}
+
+// Records the login and issues a new token pair, inside a transaction that already holds the
+// user's lock and has checked they may sign in.
+async function openSession(userId: string, client: ClientInfo, tx: Tx): Promise<AuthResult> {
+  const user = await UserRepository.recordLogin(userId, tx);
+  return { user, ...(await issue(user, randomUUID(), client, tx)) };
 }
 
 async function refresh(rawToken: string, client: ClientInfo): Promise<TokenPair> {
@@ -85,4 +91,4 @@ async function endSession(rawToken: string): Promise<void> {
   await withUserLock(token.userId, (tx) => RefreshTokenRepository.revokeFamily(token.familyId, tx));
 }
 
-export default { startSession, refresh, endSession };
+export default { startSession, openSession, refresh, endSession };
