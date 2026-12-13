@@ -21,3 +21,7 @@ export const createAdminSchema = z.object({
   jobIds,
 });
 export type CreateAdminInput = z.infer<typeof createAdminSchema>;
+
+// Replaces the whole set: send every job the admin should hold.
+export const replaceAdminJobsSchema = z.object({ jobIds });
+export type ReplaceAdminJobsInput = z.infer<typeof replaceAdminJobsSchema>;

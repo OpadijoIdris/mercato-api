@@ -4,6 +4,7 @@ import prisma from '../src/database/prisma.js';
 import AdminService from '../src/staff/services/AdminService.js';
 import JobService from '../src/staff/services/JobService.js';
 import secretKey from '../src/util/secretKey.js';
+import { signInAs } from './helpers/auth.js';
 import { resetTestDb } from './helpers/db.js';
 
 const MISSING_ID = '00000000-0000-0000-0000-000000000000';
@@ -70,5 +71,56 @@ describe('AdminService.create', () => {
     ).rejects.toMatchObject({ statusCode: 400, message: 'jobIds: unknown job' });
     expect(await prisma.user.count()).toBe(0);
     expect(await prisma.activationKey.count()).toBe(0);
+  });
+});
+
+describe('AdminService.replaceJobs', () => {
+  const jobNames = (admin: { jobs: { name: string }[] }) => admin.jobs.map((j) => j.name).sort();
+  const heldJobs = async (userId: string) =>
+    (await prisma.userJob.findMany({ where: { userId }, select: { jobId: true } }))
+      .map((j) => j.jobId)
+      .sort();
+  let adminId: string;
+  let extraJobId: string;
+
+  beforeEach(async () => {
+    adminId = (await AdminService.create(input({ jobIds: [jobIds[0]] }))).admin.id;
+    extraJobId = (await JobService.create({ name: 'Marketer', permissions: ['products:write'] }))
+      .id;
+  });
+
+  it('replaces the whole job set', async () => {
+    const admin = await AdminService.replaceJobs(adminId, [jobIds[1]!, extraJobId]);
+    expect(jobNames(admin)).toEqual(['Marketer', 'Support']);
+    expect(await heldJobs(adminId)).toEqual([jobIds[1], extraJobId].sort());
+  });
+
+  it('400s on an unknown job and keeps the old jobs', async () => {
+    await expect(AdminService.replaceJobs(adminId, [extraJobId, MISSING_ID])).rejects.toMatchObject(
+      { statusCode: 400, message: 'jobIds: unknown job' },
+    );
+    expect(await heldJobs(adminId)).toEqual([jobIds[0]]);
+  });
+
+  it('404s for a missing user, a customer and the super admin', async () => {
+    const customer = await signInAs('CUSTOMER');
+    const root = await signInAs('SUPER_ADMIN');
+    for (const id of [MISSING_ID, customer.id, root.id]) {
+      await expect(AdminService.replaceJobs(id, [extraJobId])).rejects.toMatchObject({
+        statusCode: 404,
+      });
+    }
+    expect(await prisma.userJob.count({ where: { userId: root.id } })).toBe(0);
+  });
+
+  it('applies concurrent replaces one at a time, never mixing them', async () => {
+    const first = [jobIds[0]!, jobIds[1]!];
+    const second = [extraJobId];
+    await Promise.all([
+      AdminService.replaceJobs(adminId, first),
+      AdminService.replaceJobs(adminId, second),
+    ]);
+    const held = await heldJobs(adminId);
+    expect([first.sort(), second]).toContainEqual(held);
   });
 });
