@@ -21,4 +21,14 @@ async function replaceJobs(req: Request<{ id: string }>, res: Response): Promise
   ResponseService.json(res, 200, 'Admin jobs updated', admin);
 }
 
-export default { create, replaceJobs };
+async function deactivate(req: Request<{ id: string }>, res: Response): Promise<void> {
+  const admin = await AdminService.deactivate(req.params.id);
+  ResponseService.json(res, 200, 'Admin deactivated', admin);
+}
+
+async function reactivate(req: Request<{ id: string }>, res: Response): Promise<void> {
+  const admin = await AdminService.reactivate(req.params.id);
+  ResponseService.json(res, 200, 'Admin reactivated', admin);
+}
+
+export default { create, replaceJobs, deactivate, reactivate };

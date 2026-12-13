@@ -32,4 +32,12 @@ const revokeFamily = async (familyId: string, tx: Tx): Promise<void> => {
   });
 };
 
-export default { findByHash, create, consume, revokeFamily };
+// Ends every session the user has (deactivation, reset, delete).
+const revokeAllForUser = async (userId: string, tx: Tx): Promise<void> => {
+  await tx.refreshToken.updateMany({
+    where: { userId, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+};
+
+export default { findByHash, create, consume, revokeFamily, revokeAllForUser };

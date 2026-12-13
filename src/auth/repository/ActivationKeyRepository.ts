@@ -15,4 +15,12 @@ async function consume(id: string, now: Date, tx: Tx): Promise<boolean> {
   return count === 1;
 }
 
-export default { findByHash, consume };
+// Makes every key the user hasn't used yet stop working.
+const invalidateUnused = async (userId: string, tx: Tx): Promise<void> => {
+  await tx.activationKey.updateMany({
+    where: { userId, usedAt: null },
+    data: { usedAt: new Date() },
+  });
+};
+
+export default { findByHash, consume, invalidateUnused };
